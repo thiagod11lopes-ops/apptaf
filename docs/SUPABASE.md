@@ -10,6 +10,11 @@
 ## Se a sync falhar em «Validando permissões»
 No SQL Editor, execute `supabase/fix_sync_permissions.sql` e faça logout/login no app.
 
+## Se o login falhar com RLS em `team_e2e_meta`
+Erro típico: `new row violates row-level security policy for table "team_e2e_meta"`.
+No SQL Editor, execute `supabase/fix_team_e2e_meta_rls.sql`. Confirme também que
+`app_config.canonical_boss_email` é o e-mail real do chefe (não o placeholder). Depois logout/login.
+
 ## Dispensas / Restritos na nuvem
 No SQL Editor, execute também `supabase/fix_restritos.sql` (tabela `restritos` com E2E). Depois sincronize no app (escudo verde).
 

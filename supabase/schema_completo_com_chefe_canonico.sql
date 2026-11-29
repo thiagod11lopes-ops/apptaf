@@ -330,7 +330,9 @@ as $$
     and lower(coalesce(auth.jwt() ->> 'email', '')) = public.canonical_boss_email();
 $$;
 
--- Chefe = dono do banco E e-mail canônico (impede outros virarem chefe)
+-- Dono da linha/banco (auth.uid = owner_uid). NÃO exige e-mail canônico:
+-- isso quebrava INSERT em team_e2e_meta no login se canonical_boss_email
+-- estivesse placeholder/errado. Admin do sistema = is_canonical_boss().
 create or replace function public.is_boss(owner uuid)
 returns boolean
 language sql
@@ -338,9 +340,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select auth.uid() is not null
-    and auth.uid() = owner
-    and public.is_canonical_boss();
+  select auth.uid() is not null and auth.uid() = owner;
 $$;
 
 create or replace function public.is_active_member_of(owner uuid)

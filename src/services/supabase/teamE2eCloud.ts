@@ -7,6 +7,19 @@ export type TeamE2eMetaRow = {
   key_version: number;
 };
 
+const TEAM_E2E_META_RLS_HINT =
+  'Falha ao gravar a chave de criptografia (RLS em team_e2e_meta). ' +
+  'No Supabase SQL Editor, execute supabase/fix_team_e2e_meta_rls.sql e confirme que ' +
+  'app_config.canonical_boss_email é o e-mail do chefe. Depois faça logout e entre de novo.';
+
+function mapTeamE2eMetaWriteError(error: { message?: string; code?: string }): Error {
+  const message = error.message ?? 'erro desconhecido';
+  if (/row-level security|rls|policy/i.test(message)) {
+    return new Error(TEAM_E2E_META_RLS_HINT);
+  }
+  return new Error(message);
+}
+
 export async function fetchTeamE2eMeta(ownerUid: string): Promise<TeamE2eMetaRow | null> {
   const sb = requireSupabase();
   const { data, error } = await sb
@@ -32,7 +45,7 @@ export async function upsertTeamE2eMeta(
     key_version: keyVersion,
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(error.message);
+  if (error) throw mapTeamE2eMetaWriteError(error);
 }
 
 /**
@@ -60,5 +73,5 @@ export async function insertTeamE2eMetaIfAbsent(
   ) {
     return 'exists';
   }
-  throw new Error(error.message);
+  throw mapTeamE2eMetaWriteError(error);
 }

@@ -448,7 +448,7 @@ export default function AplicarTAFScreen() {
         out.push('—');
         continue;
       }
-      out.push(calcularNotaLinhaTempo('corrida', ms, fb, modoTafNaval));
+      out.push(calcularNotaLinhaTempo('corrida', ms, fb, modoTafNaval, ANO_BASE_TAF_DEFAULT));
     }
     return out;
   }, [
@@ -503,7 +503,7 @@ export default function AplicarTAFScreen() {
         out.push('—');
         continue;
       }
-      out.push(calcularNotaLinhaTempo('natacao', ms, fb, modoTafNaval));
+      out.push(calcularNotaLinhaTempo('natacao', ms, fb, modoTafNaval, ANO_BASE_TAF_DEFAULT));
     }
     return out;
   }, [
@@ -1310,7 +1310,7 @@ export default function AplicarTAFScreen() {
       const tempoMs = temposMilitaresMs[i] ?? 0;
       let notaTexto: string | undefined;
       if (fb?.tipo === 'ok' && temposMilitaresMs[i] != null) {
-        notaTexto = calcularNotaLinhaTempo(prova, tempoMs, fb, modoTafNaval);
+        notaTexto = calcularNotaLinhaTempo(prova, tempoMs, fb, modoTafNaval, ANO_BASE_TAF_DEFAULT);
         if (notaTexto === '—') notaTexto = undefined;
       }
       const tempoMod =

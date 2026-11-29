@@ -1,14 +1,13 @@
 /**
  * Conteúdo de consulta da tela Normas.
  *
- * Etapa 1 (CGCFN-108 2ª Revisão): índices CFN §5.5.2 atualizados no motor
- * (flexão barra/solo, natação 100 F, corrida 3200 com faixa ≥50).
- * Armada / Anexo P / natação 450 m / prancha Armada → etapas 2+.
+ * Etapa 2: motor Armada por ano-base (Anexo P) no código; tabelas exibidas aqui
+ * continuam baseline 2026 (ano vigente no app). Natação 450 m / UI prancha Armada → 3+.
  * Não alterar índices aqui sem atualizar `src/taf/*Nota.ts` na mesma entrega.
  */
 export const CGCFN_108_NORM_CONTENT = `
 5.5. PONTUAÇÃO DOS ÍNDICES DE AVALIAÇÃO FÍSICA
-Obs: CGCFN-108 2ª Revisão (2026). CFN §5.5.2 alinhado à Rev. 2 no motor. Armada/Anexo P (2027–2031), natação 450 m e prancha Armada entram nas etapas 2+.
+Obs: CGCFN-108 2ª Revisão (2026). Motor Armada aceita ano-base (Anexo P). Tabelas abaixo = ano-base 2026. Natação 450 m e prancha Armada na UI: etapas 3–4.
 5.5.1. Militares, exceto Fuzileiros Navais
 a) Natação (50 m):
 I) Masculino

@@ -267,11 +267,11 @@ export function NormsContentDisplay({ normContent }: Props) {
 
         <Text style={[ts.caption, { color: theme.textMuted, marginTop: 8, lineHeight: 18 }]}>
 
-          {rotuloAnoBaseVigenteNoApp()}. Índices CFN (§5.5.2) já seguem a 2ª Revisão.
+          {rotuloAnoBaseVigenteNoApp()}. CFN Rev. 2 e motor Armada por ano (Anexo P)
 
-          Pendente nas próximas etapas: Anexo P Armada (2027–2031), natação 450 m e
+          já no código. Pendente: seletor de ano na UI, natação 450 m e prancha Armada
 
-          prancha isométrica para Armada.
+          na aplicação.
 
         </Text>
 

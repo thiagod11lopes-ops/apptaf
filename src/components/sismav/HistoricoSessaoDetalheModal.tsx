@@ -207,6 +207,7 @@ function calcularCamposDesempenho(
   desempenhoRaw: string,
   meta: Pick<MetaLinha, 'dataNascimento' | 'sexo'>,
   modoTafNaval: boolean,
+  anoBaseTaf?: number | null,
 ): Partial<ResultadoCorridaItem> {
   const desempenho = desempenhoRaw.trim();
   if (!desempenho) {
@@ -274,7 +275,7 @@ function calcularCamposDesempenho(
       ...limparNotaCampos(),
     };
   }
-  const notaTexto = calcularNotaLinhaTempo(tipo as TipoProvaTAF, ms, fb, modoTafNaval);
+  const notaTexto = calcularNotaLinhaTempo(tipo as TipoProvaTAF, ms, fb, modoTafNaval, anoBaseTaf);
   const limpa = notaTexto === '—' ? undefined : notaTexto;
   return {
     tempoMs: ms,
@@ -743,7 +744,7 @@ export function HistoricoSessaoDetalheModal({
         if (!next[idx]) return prev;
         const desemp = valorDesempenhoExibido(tipo, next[idx], desempenhoDraft[idx]).trim();
         const calc = desemp
-          ? calcularCamposDesempenho(tipo, desemp, metaOk, modoTafNaval)
+          ? calcularCamposDesempenho(tipo, desemp, metaOk, modoTafNaval, sessao.anoBaseTaf)
           : {};
         next[idx] = {
           ...next[idx],
@@ -944,7 +945,7 @@ export function HistoricoSessaoDetalheModal({
         if (!atual) return prev;
         const nip = (nipDraft[idx] ?? atual.nip ?? '').trim();
         const metaFb = metaFromCadastro(cadastros, nip, metas[idx]);
-        const calc = calcularCamposDesempenho(tipo, valor, metaFb, modoTafNaval);
+        const calc = calcularCamposDesempenho(tipo, valor, metaFb, modoTafNaval, sessao.anoBaseTaf);
         next[idx] = { ...atual, ...calc, prova: tipo };
         return next;
       });
@@ -1022,7 +1023,7 @@ export function HistoricoSessaoDetalheModal({
           ? valorRaw
           : formatMinutosSegundosInput(valorRaw);
       const metaFb = metaFromCadastro(cadastros, nip, meta);
-      const calc = calcularCamposDesempenho(tipo, valor, metaFb, modoTafNaval);
+      const calc = calcularCamposDesempenho(tipo, valor, metaFb, modoTafNaval, sessao.anoBaseTaf);
 
       const nextLinhas = [...linhas];
       nextLinhas[idx] = {
@@ -1173,7 +1174,7 @@ export function HistoricoSessaoDetalheModal({
               ? valorRaw
               : formatMinutosSegundosInput(valorRaw);
           const calc = valor.trim()
-            ? calcularCamposDesempenho(tipo, valor, metaOk, modoTafNaval)
+            ? calcularCamposDesempenho(tipo, valor, metaOk, modoTafNaval, sessao.anoBaseTaf)
             : {};
           const nextLinhas = [...linhas];
           nextLinhas[idx] = {

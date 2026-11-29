@@ -265,6 +265,7 @@ function notaFromCadastro(
       dataNascimento: c.dataNascimento,
       sexo: c.sexo,
       normaTaf: c.normaTaf,
+      anoBaseTaf: c.anoBaseTaf,
     });
   }
   if (mod === 'caminhada') {
@@ -279,6 +280,7 @@ function notaFromCadastro(
     dataNascimento: c.dataNascimento,
     sexo: c.sexo,
     normaTaf: c.normaTaf,
+    anoBaseTaf: c.anoBaseTaf,
   });
 }
 

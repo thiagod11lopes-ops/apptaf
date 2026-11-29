@@ -3,8 +3,8 @@
  *
  * Migração CGCFN-108 2ª Revisão (2026):
  * - Etapa 0: persiste `anoBaseTaf` (default 2026).
- * - Etapa 1: índices CFN §5.5.2 alinhados à Rev. 2 (flexões, natação 100 F, corrida 3200).
- * - Ainda NÃO seleciona tabelas Armada por ano (Anexo P → etapa 2).
+ * - Etapa 1: índices CFN §5.5.2 alinhados à Rev. 2.
+ * - Etapa 2: motor Armada por ano (Anexo P) — corrida 2400 / natação 50 / prancha tabelas.
  */
 
 /** Ano-base vigente no app até as etapas 1–5 concluírem a convergência Rev. 2. */
@@ -37,12 +37,15 @@ export function resolveAnoBaseTaf(value?: number | null): number {
  */
 export const BASELINE_MOTOR_NOTAS_ARQUIVOS = [
   'src/taf/corrida2400Nota.ts',
+  'src/taf/armadaCorrida2400Tabelas.ts',
   'src/taf/caminhada4800Nota.ts',
   'src/taf/natacaoNota.ts',
+  'src/taf/armadaNatacao50Tabelas.ts',
   'src/taf/natacao100Nota.ts',
   'src/taf/corrida3200Nota.ts',
   'src/taf/fnRepeticoesNota.ts',
   'src/taf/abdominalPranchaNota.ts',
+  'src/taf/abdominalPranchaArmadaNota.ts',
   'src/taf/fnFaixaEtaria.ts',
   'src/data/normasData.ts',
 ] as const;

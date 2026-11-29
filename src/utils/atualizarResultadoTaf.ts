@@ -64,6 +64,7 @@ export function aplicarEdicaoNoCadastro(
             dataNascimento: base.dataNascimento,
             sexo: base.sexo,
             normaTaf: base.normaTaf,
+            anoBaseTaf: base.anoBaseTaf,
           }),
         )
       : undefined,
@@ -74,6 +75,7 @@ export function aplicarEdicaoNoCadastro(
             dataNascimento: base.dataNascimento,
             sexo: base.sexo,
             normaTaf: base.normaTaf,
+            anoBaseTaf: base.anoBaseTaf,
           }),
         )
       : undefined,

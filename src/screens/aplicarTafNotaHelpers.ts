@@ -8,6 +8,7 @@ import {
   type NotaRepeticoesResult,
 } from '../taf/fnRepeticoesNota';
 import { textoNotaNatacao100, notaNatacao100ParaPersistencia } from '../taf/natacao100Nota';
+import { ANO_BASE_TAF_DEFAULT, resolveAnoBaseTaf } from '../taf/anoBaseTaf';
 import { textoNotaCorrida, notaCorridaParaPersistencia } from '../taf/corrida2400Nota';
 import { textoNotaNatacao, notaNatacaoParaPersistencia } from '../taf/natacaoNota';
 import { textoNotaCaminhada, notaCaminhadaParaPersistencia } from '../taf/caminhada4800Nota';
@@ -27,17 +28,19 @@ export function calcularNotaLinhaTempo(
   tempoMs: number,
   fb: NipOk,
   modoTafNaval: boolean,
+  anoBaseTaf?: number | null,
 ): string {
   const idade = idadeFromDataNascimento(fb.dataNascimento);
+  const anoBase = resolveAnoBaseTaf(anoBaseTaf);
   if (prova === 'corrida') {
     return modoTafNaval
       ? textoNotaCorrida3200(tempoMs, idade, fb.sexo)
-      : textoNotaCorrida(tempoMs, idade, fb.sexo);
+      : textoNotaCorrida(tempoMs, idade, fb.sexo, anoBase);
   }
   if (prova === 'natacao') {
     return modoTafNaval
       ? textoNotaNatacao100(tempoMs, idade, fb.sexo)
-      : textoNotaNatacao(tempoMs, idade, fb.sexo);
+      : textoNotaNatacao(tempoMs, idade, fb.sexo, anoBase);
   }
   if (prova === 'caminhada') {
     return textoNotaCaminhada(tempoMs, idade, fb.sexo);
@@ -66,27 +69,30 @@ export function aplicarResultadoNoCadastro(
     modoTafNaval: boolean;
     /** Data do teste DD/MM/AAAA (padrão: hoje). */
     dataAplicacaoBr?: string;
+    anoBaseTaf?: number | null;
   },
 ): CadastroItemPersist {
   const hoje = (opts.dataAplicacaoBr ?? '').trim() || dataHojeBr();
   const { tempoMs = 0, repeticoes, modoTafNaval } = opts;
   const idade = idadeFromDataNascimento(cadastro.dataNascimento);
   const sexo = cadastro.sexo;
+  const anoBase = resolveAnoBaseTaf(opts.anoBaseTaf ?? cadastro.anoBaseTaf ?? ANO_BASE_TAF_DEFAULT);
+  const comAnoBase = { ...cadastro, anoBaseTaf: anoBase };
 
   if (prova === 'natacao') {
     const tempoStr = formatMsByModality('natacao', tempoMs);
     const nota = modoTafNaval
       ? notaNatacao100ParaPersistencia(textoNotaNatacao100(tempoMs, idade, sexo))
-      : notaNatacaoParaPersistencia(textoNotaNatacao(tempoMs, idade, sexo));
-    return { ...cadastro, tempoNatacao: tempoStr, dataTafNatacao: hoje, notaNatacao: nota };
+      : notaNatacaoParaPersistencia(textoNotaNatacao(tempoMs, idade, sexo, anoBase));
+    return { ...comAnoBase, tempoNatacao: tempoStr, dataTafNatacao: hoje, notaNatacao: nota };
   }
 
   if (prova === 'corrida') {
     const tempoStr = formatMsByModality('corrida', tempoMs);
     const nota = modoTafNaval
       ? notaCorrida3200ParaPersistencia(textoNotaCorrida3200(tempoMs, idade, sexo))
-      : notaCorridaParaPersistencia(textoNotaCorrida(tempoMs, idade, sexo));
-    const base = modoTafNaval ? cadastro : limparResultadoModalidadeCadastro(cadastro, 'caminhada');
+      : notaCorridaParaPersistencia(textoNotaCorrida(tempoMs, idade, sexo, anoBase));
+    const base = modoTafNaval ? comAnoBase : limparResultadoModalidadeCadastro(comAnoBase, 'caminhada');
     return {
       ...base,
       tempoCorrida: tempoStr,
@@ -99,7 +105,7 @@ export function aplicarResultadoNoCadastro(
   if (prova === 'caminhada') {
     const tempoStr = formatMsByModality('corrida', tempoMs);
     const nota = notaCaminhadaParaPersistencia(textoNotaCaminhada(tempoMs, idade, sexo));
-    const base = limparResultadoModalidadeCadastro(cadastro, 'corrida');
+    const base = limparResultadoModalidadeCadastro(comAnoBase, 'corrida');
     return {
       ...base,
       tempoCaminhada: tempoStr,
@@ -113,7 +119,7 @@ export function aplicarResultadoNoCadastro(
     const tempoStr = formatMsByModality('natacao', tempoMs);
     const nota = notaAbdominalPranchaParaPersistencia(textoNotaAbdominalPrancha(tempoMs, idade, sexo));
     return {
-      ...cadastro,
+      ...comAnoBase,
       tempoAbdominalPrancha: tempoStr,
       dataTafAbdominalPrancha: hoje,
       notaAbdominalPrancha: nota,
@@ -125,7 +131,7 @@ export function aplicarResultadoNoCadastro(
       textoNotaPorRepeticoes('flexao_barra', repeticoes, idade, sexo),
     );
     return {
-      ...cadastro,
+      ...comAnoBase,
       repsFlexaoBarra: repeticoes,
       dataTafFlexaoBarra: hoje,
       notaFlexaoBarra: nota,
@@ -137,7 +143,7 @@ export function aplicarResultadoNoCadastro(
       textoNotaPorRepeticoes('flexao_solo', repeticoes, idade, sexo),
     );
     return {
-      ...cadastro,
+      ...comAnoBase,
       repsFlexaoSolo: repeticoes,
       dataTafFlexaoSolo: hoje,
       notaFlexaoSolo: nota,
@@ -149,14 +155,14 @@ export function aplicarResultadoNoCadastro(
       textoNotaPorRepeticoes('abdominal_remador', repeticoes, idade, sexo),
     );
     return {
-      ...cadastro,
+      ...comAnoBase,
       repsAbdominalRemador: repeticoes,
       dataTafAbdominalRemador: hoje,
       notaAbdominalRemador: nota,
     };
   }
 
-  return cadastro;
+  return comAnoBase;
 }
 
 /** Permanência: aprovado/reprovado com data (Registrador / Aplicar). */

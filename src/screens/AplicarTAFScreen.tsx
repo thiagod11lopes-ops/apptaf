@@ -140,6 +140,7 @@ import {
 import { cadastroPrecisaCompletarDadosTaf, dataNascimentoCadastroValida, vinculoCadastroValido } from '../utils/cadastroDadosTaf';
 import { dataHojeBr } from '../utils/tafRegistro';
 import { detectarConflitoCorridaCaminhada, removerModalidadeOpostaDistanciaDoHistorico } from '../utils/corridaCaminhadaExcludente';
+import { ANO_BASE_TAF_DEFAULT } from '../taf/anoBaseTaf';
 import { formatMsByModality, parseTafPerformanceInput, type TafModality } from '../taf/tafTimeFormat';
 import {
   formatNotaDesistenciaCorrida,
@@ -1032,6 +1033,7 @@ export default function AplicarTAFScreen() {
         tipoProva: tipo,
         resultados,
         normaTaf: modoTafNaval ? 'cfn' : 'armada',
+        anoBaseTaf: ANO_BASE_TAF_DEFAULT,
         aplicadorAssinatura: assinatura,
       });
     },
@@ -3017,6 +3019,7 @@ export default function AplicarTAFScreen() {
           : undefined,
       tipoProva,
       normaTaf: modoTafNaval ? 'cfn' : 'armada',
+      anoBaseTaf: editando?.anoBaseTaf ?? ANO_BASE_TAF_DEFAULT,
       participantes,
     };
     try {

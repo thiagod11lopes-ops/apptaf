@@ -132,6 +132,7 @@ export function preCadastroRecordToTaf(record: PreCadastroRecord): PreCadastroTa
     nomeCodigo: nomeCodigo || undefined,
     tipoProva: record.tipoProva,
     normaTaf: record.normaTaf ?? 'armada',
+    anoBaseTaf: record.anoBaseTaf,
     participantes: record.participantes,
   };
 }

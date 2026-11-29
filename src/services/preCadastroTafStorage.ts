@@ -10,6 +10,7 @@ import {
 } from '../offline-first/db/preCadastroLocalDb';
 import { notifyDataChanged } from '../offline-first/sync/SyncEngine';
 
+import { resolveAnoBaseTaf } from '../taf/anoBaseTaf';
 import type { TipoProvaTAF } from '../taf/tafProvaTypes';
 
 export const MAX_PRE_CADASTRO_PARTICIPANTES = 20;
@@ -40,6 +41,11 @@ export type PreCadastroTaf = {
   tipoProva: TipoProvaTAF;
   /** Padrão armada quando omitido (registros antigos). */
   normaTaf?: NormaTafPreCadastro;
+  /**
+   * Ano-base do TAF-a (índices CGCFN-108).
+   * Omitido em legados → 2026 (`resolveAnoBaseTaf`).
+   */
+  anoBaseTaf?: number;
   participantes: PreCadastroParticipante[];
 };
 
@@ -227,6 +233,7 @@ export async function addPreCadastroTaf(item: PreCadastroTaf): Promise<void> {
   const salvo: PreCadastroTaf = {
     ...item,
     numero,
+    anoBaseTaf: resolveAnoBaseTaf(item.anoBaseTaf),
     participantes: item.participantes.map((p) => ({ ...p })),
   };
   await savePreCadastroRecord(salvo, ownerUid, userId);
@@ -272,6 +279,7 @@ export async function addPreCadastroTaf(item: PreCadastroTaf): Promise<void> {
         nomeCodigo: salvo.nomeCodigo ?? pairExistente?.nomeCodigo,
         tipoProva: 'permanencia',
         normaTaf: salvo.normaTaf ?? pairExistente?.normaTaf ?? 'armada',
+        anoBaseTaf: resolveAnoBaseTaf(salvo.anoBaseTaf ?? pairExistente?.anoBaseTaf),
         participantes: participantesPermanencia,
       },
       ownerUid,
@@ -347,6 +355,7 @@ export async function consumirParticipantesPreCadastroTaf(
       nomeCodigo: pre.nomeCodigo,
       tipoProva: pre.tipoProva,
       normaTaf: pre.normaTaf,
+      anoBaseTaf: resolveAnoBaseTaf(pre.anoBaseTaf),
       participantes: restantes,
     },
     ownerUid,

@@ -24,6 +24,11 @@ import { tableAvailableWidth } from '../theme/tableLayout';
 import { fontFamily } from '../theme/typography';
 
 import {
+  rotuloAnoBaseVigenteNoApp,
+  rotuloNormaCgcfn108,
+} from '../taf/anoBaseTaf';
+
+import {
 
   parseNormasCgcfn108,
 
@@ -250,13 +255,25 @@ export function NormsContentDisplay({ normContent }: Props) {
 
       <View style={styles.hero}>
 
-        <Text style={[ts.caption, { color: theme.textSecondary }]}>CGCFN-108</Text>
+        <Text style={[ts.caption, { color: theme.textSecondary }]}>{rotuloNormaCgcfn108()}</Text>
 
         <Text style={[ts.h2, styles.heroTitle]}>Planilha de Consulta</Text>
 
         <Text style={[ts.bodySecondary, styles.heroDesc]}>
 
           Índices de avaliação física — pontuação por idade e modalidade
+
+        </Text>
+
+        <Text style={[ts.caption, { color: theme.textMuted, marginTop: 8, lineHeight: 18 }]}>
+
+          {rotuloAnoBaseVigenteNoApp()}. As tabelas abaixo espelham o motor de notas atual
+
+          (baseline). A convergência completa com a 2ª Revisão (Anexo P, natação 450 m,
+
+          prancha Armada etc.) ocorrerá nas próximas etapas — sem alterar notas já
+
+          calculadas nesta etapa.
 
         </Text>
 

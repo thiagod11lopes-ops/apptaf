@@ -59,6 +59,11 @@ export type CadastroItemPersist = {
    * Determina qual conjunto de provas e graduações se aplica.
    */
   normaTaf?: 'armada' | 'cfn';
+  /**
+   * Ano-base do TAF-a usado nos índices (CGCFN-108).
+   * Omitido em legados → tratar como 2026 (`resolveAnoBaseTaf`).
+   */
+  anoBaseTaf?: number;
   /** Unix ms — usado na sincronização offline (mais recente prevalece). */
   updatedAt?: number;
 };

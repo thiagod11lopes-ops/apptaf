@@ -67,6 +67,8 @@ export interface PreCadastroRecord extends SyncableMeta {
   nomeCodigo?: string;
   tipoProva: TipoProvaTAF;
   normaTaf?: NormaTafPreCadastro;
+  /** Ano-base do TAF-a; omitido em legados → 2026. */
+  anoBaseTaf?: number;
   participantes: PreCadastroParticipante[];
 }
 

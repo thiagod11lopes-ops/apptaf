@@ -1,0 +1,56 @@
+/**
+ * Ano-base do TAF-a e baseline do motor de notas.
+ *
+ * Etapa 0 da migração CGCFN-108 2ª Revisão (2026):
+ * - persiste `anoBaseTaf` em sessão / pré-cadastro / cadastro;
+ * - default = 2026 (comportamento atual do motor);
+ * - ainda NÃO seleciona tabelas por ano (isso começa na etapa 2).
+ */
+
+/** Ano-base vigente no app até as etapas 1–5 concluírem a convergência Rev. 2. */
+export const ANO_BASE_TAF_DEFAULT = 2026 as const;
+
+/** Revisão normativa de referência (documento oficial). */
+export const CGCFN_108_REVISAO = 2 as const;
+
+/** Ano de publicação da 2ª revisão. */
+export const CGCFN_108_ANO_PUBLICACAO = 2026 as const;
+
+export type AnoBaseTaf = number;
+
+const ANO_MIN = 2021;
+const ANO_MAX = 2100;
+
+export function isAnoBaseTafValido(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= ANO_MIN && value <= ANO_MAX;
+}
+
+/** Legado sem campo → 2026. Valores inválidos também caem no default. */
+export function resolveAnoBaseTaf(value?: number | null): number {
+  if (!isAnoBaseTafValido(value)) return ANO_BASE_TAF_DEFAULT;
+  return Math.trunc(value);
+}
+
+/**
+ * Inventário do motor de notas baseline (não alterar nestas etapas sem testes).
+ * Usado como checklist de segurança na migração Rev. 2.
+ */
+export const BASELINE_MOTOR_NOTAS_ARQUIVOS = [
+  'src/taf/corrida2400Nota.ts',
+  'src/taf/caminhada4800Nota.ts',
+  'src/taf/natacaoNota.ts',
+  'src/taf/natacao100Nota.ts',
+  'src/taf/corrida3200Nota.ts',
+  'src/taf/fnRepeticoesNota.ts',
+  'src/taf/abdominalPranchaNota.ts',
+  'src/taf/fnFaixaEtaria.ts',
+  'src/data/normasData.ts',
+] as const;
+
+export function rotuloNormaCgcfn108(): string {
+  return `CGCFN-108 · ${CGCFN_108_REVISAO}ª Revisão (${CGCFN_108_ANO_PUBLICACAO})`;
+}
+
+export function rotuloAnoBaseVigenteNoApp(anoBase?: number | null): string {
+  return `Ano-base no app: ${resolveAnoBaseTaf(anoBase)}`;
+}

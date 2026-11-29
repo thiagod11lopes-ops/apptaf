@@ -25,6 +25,8 @@ export function normalizeSessaoShape(
     tipoProva: sessao.tipoProva ?? 'corrida',
     resultados: Array.isArray(sessao.resultados) ? sessao.resultados : [],
     ...(sessao.aplicadorAssinatura ? { aplicadorAssinatura: sessao.aplicadorAssinatura } : {}),
+    ...(sessao.normaTaf ? { normaTaf: sessao.normaTaf } : {}),
+    ...(sessao.anoBaseTaf != null ? { anoBaseTaf: sessao.anoBaseTaf } : {}),
     ...(sessao.updatedAt != null ? { updatedAt: sessao.updatedAt } : {}),
   };
 }

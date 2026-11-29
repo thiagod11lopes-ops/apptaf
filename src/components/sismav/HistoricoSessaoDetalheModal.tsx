@@ -557,6 +557,7 @@ export function HistoricoSessaoDetalheModal({
             resultados,
             aplicadorAssinatura,
             normaTaf,
+            anoBaseTaf: sessao.anoBaseTaf,
           });
           // Remove cópia indevida do ID virtual, se já tiver sido gravada antes.
           try {
@@ -1291,6 +1292,7 @@ export function HistoricoSessaoDetalheModal({
           resultados: nextLinhas,
           aplicadorAssinatura: sessao.aplicadorAssinatura,
           normaTaf,
+          anoBaseTaf: sessao.anoBaseTaf,
         });
         try {
           await deleteSessaoAplicacao(sessao.id);

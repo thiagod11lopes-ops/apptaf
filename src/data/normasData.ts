@@ -1,5 +1,13 @@
+/**
+ * Conteúdo de consulta da tela Normas.
+ *
+ * Etapa 0 (CGCFN-108 2ª Revisão): metadados apontam para a Rev. 2, mas as tabelas
+ * abaixo permanecem iguais ao motor de notas baseline (ano-base 2026 no app).
+ * Não alterar índices aqui sem atualizar `src/taf/*Nota.ts` na mesma entrega.
+ */
 export const CGCFN_108_NORM_CONTENT = `
 5.5. PONTUAÇÃO DOS ÍNDICES DE AVALIAÇÃO FÍSICA
+Obs: CGCFN-108 2ª Revisão (2026). Tabelas = baseline do app (ano-base 2026). Mudanças Rev. 2 (Anexo P 2027-2031, natação 450 m, prancha Armada, índices CFN) entram nas etapas 1–5.
 5.5.1. Militares, exceto Fuzileiros Navais
 a) Natação (50 m):
 I) Masculino
@@ -7,7 +15,7 @@ PONTOS
 IDADE 50 60 70 80 90 100
 18 a 30 01:30 01:20 01:10 01:00 00:50 00:40
 31 a 40 01:35 01:25 01:15 01:05 00:55 00:45
-OSTENSIVO - 5-7 - REV. 1
+OSTENSIVO - 5-7 - BASELINE APP 2026
 OSTENSIVO CGCFN-108
 41 a 49 01:40 01:30 01:20 01:10 01:00 00:50
 >50 01:45 01:35 01:25 01:15 01:05 00:55
@@ -39,7 +47,7 @@ correspondente:
 PONTOS
 IDADE 50 60 70 80 90 100
 18 a 25 15:40 15:00 14:06 13:12 11:48 11:12
-OSTENSIVO - 5-8 - REV. 1
+OSTENSIVO - 5-8 - BASELINE APP 2026
 OSTENSIVO CGCFN-108
 26 a 33 16:16 15:30 14:36 13:42 12:48 12:00
 34 a 39 16:40 16:18 15:36 14:30 13:36 12:48
@@ -72,7 +80,7 @@ IDADE 50 60 70 80 90 100
 46 a 49 58 55 52 49 47 45
 > de 50 60 57 54 51 49 47
 Obs: valores em minutos.
-OSTENSIVO - 5-9 - REV. 1
+OSTENSIVO - 5-9 - BASELINE APP 2026
 OSTENSIVO CGCFN-108
 5.5.2. Militares Fuzileiros Navais
 a) Natação (100 m)
@@ -105,7 +113,7 @@ IDADE 50 60 70 80 90 100
 18 a 25 18:30 17:20 16:32 15:28 14:24 13:04
 26 a 33 19:00 17:52 17:04 16:00 14:56 13:36
 34 a 39 19:30 18:56 18:08 17:04 16:00 14:40
-OSTENSIVO - 5-10 - REV. 1
+OSTENSIVO - 5-10 - BASELINE APP 2026
 OSTENSIVO CGCFN-108
 40 a 45 20:48 20:00 18:24 17:20 16:16 14:56
 46 a 49 22:24 21:36 19:44 18:40 17:36 16:16
@@ -135,7 +143,7 @@ IDADE 50 60 70 80 90 100
 46 a 49 3 4 5 6 7 8
 50 a 54 2 3 4 5 6 7
 55 a 60 1 2 3 4 5 6
-OSTENSIVO - 5-11 - REV. 1
+OSTENSIVO - 5-11 - BASELINE APP 2026
 OSTENSIVO CGCFN-108
 e) Flexão de braços no solo (para mulheres e para os impossibilitados de
 realizar a flexão na barra, por motivo de saúde).
@@ -177,7 +185,7 @@ IDADE 50 60 70 80 90 100
 46 a 49 18 22 26 30 34 38
 50 a 54 15 19 23 27 31 35
 55 a 60 12 16 20 24 28 32
-OSTENSIVO - 5-12 - REV. 1
+OSTENSIVO - 5-12 - BASELINE APP 2026
 OSTENSIVO CGCFN-108
 Abdominal em prancha frontal: tabela com tempo mínimo de
 execução (em min:seg) e pontuação correspondente:
@@ -213,5 +221,5 @@ IDADE 50 60 70 80 90 100
 46 a 49 1:15 1:30 1:45 2:00 2:15 2:30
 50 a 54 1:05 1:20 1:35 1:50 2:05 2:20
 55 a 60 0:55 1:10 1:25 1:40 1:55 2:10
-OSTENSIVO - 5-13 - REV. 1
+OSTENSIVO - 5-13 - BASELINE APP 2026
 `

@@ -1,5 +1,6 @@
 import type { ResultadoCorridaItem } from '../navigation/types';
 import type { AplicadorAssinaturaResumo } from '../types/aplicadorAssinatura';
+import { resolveAnoBaseTaf } from '../taf/anoBaseTaf';
 import type { NormaTafPreCadastro } from './preCadastroTafStorage';
 
 export type TipoProvaAplicada =
@@ -21,6 +22,11 @@ export type SessaoAplicacaoTaf = {
   aplicadorAssinatura?: AplicadorAssinaturaResumo;
   /** armada (padrão) ou cfn — distingue histórico quando a prova é compartilhada (corrida, natação…). */
   normaTaf?: NormaTafPreCadastro;
+  /**
+   * Ano-base do TAF-a da sessão (índices CGCFN-108).
+   * Omitido em legados → 2026 (`resolveAnoBaseTaf`).
+   */
+  anoBaseTaf?: number;
   /** Unix ms — usado na sincronização offline (mais recente prevalece). */
   updatedAt?: number;
 };
@@ -142,6 +148,7 @@ export async function addSessaoAplicacao(
     resultados: input.resultados,
     aplicadorAssinatura: input.aplicadorAssinatura,
     normaTaf: input.normaTaf,
+    anoBaseTaf: resolveAnoBaseTaf(input.anoBaseTaf),
   };
 
   const uid = await resolveStorageOwnerUid();

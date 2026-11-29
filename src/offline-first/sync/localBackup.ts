@@ -142,6 +142,11 @@ export async function pruneOldBackups(ownerUid: string, keep = MAX_BACKUPS): Pro
   await db.localBackups.bulkDelete(ids);
 }
 
+/** Remove todos os snapshots locais do owner (evita restore após «Excluir todos»). */
+export async function clearAllLocalBackupsForOwner(ownerUid: string): Promise<void> {
+  await pruneOldBackups(ownerUid, 0);
+}
+
 export async function getLatestBackupId(ownerUid: string): Promise<number | null> {
   const db = getTafDatabase();
   if (!db) return null;

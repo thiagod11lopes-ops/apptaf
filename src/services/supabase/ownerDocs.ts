@@ -531,10 +531,34 @@ export async function deleteOwnerDoc(table: string, ownerUid: string, id: string
   if (error) throw new Error(error.message);
 }
 
+/**
+ * Apaga todas as linhas do owner na tabela.
+ * PostgREST pode limitar deletes em massa — remove em lotes até zerar.
+ */
 export async function wipeOwnerTable(table: string, ownerUid: string): Promise<void> {
   const sb = requireSupabase();
-  const { error } = await sb.from(table).delete().eq('owner_uid', ownerUid);
-  if (error) throw new Error(error.message);
+  const BATCH = 500;
+  for (let guard = 0; guard < 10_000; guard += 1) {
+    const { data, error: selErr } = await sb
+      .from(table)
+      .select('id')
+      .eq('owner_uid', ownerUid)
+      .limit(BATCH);
+    if (selErr) throw new Error(selErr.message);
+    const ids = (data ?? [])
+      .map((row) => (typeof row?.id === 'string' ? row.id : ''))
+      .filter(Boolean);
+    if (ids.length === 0) return;
+
+    const { error: delErr } = await sb
+      .from(table)
+      .delete()
+      .eq('owner_uid', ownerUid)
+      .in('id', ids);
+    if (delErr) throw new Error(delErr.message);
+    if (ids.length < BATCH) return;
+  }
+  throw new Error(`wipeOwnerTable: não concluiu limpeza de ${table}`);
 }
 
 export function rowToDoc<T extends { id: string }>(row: CloudDocRow): T {

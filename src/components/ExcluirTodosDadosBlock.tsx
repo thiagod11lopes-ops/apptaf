@@ -64,21 +64,21 @@ export function ExcluirTodosDadosBlock({ onWiped }: Props) {
         onProgress: setWipeProgress,
       });
 
-      const partes = ['Dados locais removidos.'];
+      const partes = [
+        'Dados locais removidos (incluindo backups locais e IndexedDB legado).',
+        'Conexão com a nuvem (BNC) foi desligada para não reidratar cadastros.',
+      ];
       if (result.cloudCleared && result.cloudCounts) {
-        const { cadastros, sessoes, memberAccountsWiped } = result.cloudCounts;
-        partes.push(
-          `Nuvem zerada: ${cadastros.toLocaleString('pt-BR')} cadastro${cadastros !== 1 ? 's' : ''} e ${sessoes.toLocaleString('pt-BR')} sessão${sessoes !== 1 ? 'ões' : ''} de TAF.`,
-        );
+        const { memberAccountsWiped } = result.cloudCounts;
+        partes.push('Nuvem do chefe zerada.');
         if (memberAccountsWiped > 0) {
           partes.push(
             `${memberAccountsWiped} aparelho${memberAccountsWiped !== 1 ? 's' : ''} autorizado${memberAccountsWiped !== 1 ? 's' : ''} será${memberAccountsWiped !== 1 ? 'ão' : ''} esvaziado${memberAccountsWiped !== 1 ? 's' : ''} ao sincronizar.`,
           );
         }
-        partes.push('Aparelhos autorizados serão esvaziados ao sincronizar.');
       }
       partes.push(
-        'Se o escudo ficar vermelho: Conta → Sair → entre de novo com e-mail e senha.',
+        'Ligue o BNC só quando quiser sincronizar de novo. Se o escudo ficar vermelho: Conta → Sair → entre de novo.',
       );
       const { getLastE2eWrapRenewalNotice } = await import(
         '../services/supabase/e2eWrapRenewalNotice'

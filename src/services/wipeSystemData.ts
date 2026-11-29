@@ -7,6 +7,7 @@ import { wipeLocalFatoresRisco } from './fatoresRiscoStorage';
 import {
   clearMemoryCloudCache,
   resetCloudDataCache,
+  clearCloudDataCache,
 } from './cloudDataCache';
 import { calcularResumoInicioTafFromHistorico } from '../utils/resultadoGeralHistorico';
 import { isFirebaseConfigured } from '../config/firebase';
@@ -23,6 +24,56 @@ import { clearPersistedStorageOwner } from './firebase/authUid';
 import { setLocalTeamWipeAck } from './applyTeamWipeIfNeeded';
 import { preserveTrustedE2eAfterDataWipe } from './supabase/teamE2eSession';
 import type { WipeCloudTeamResult } from './firebase/wipeCloudDataFirestore';
+import { clearAllLocalBackupsForOwner } from '../offline-first/sync/localBackup';
+import {
+  clearCadastrosListCache,
+} from './cadastrosListCache';
+import { clearSessoesListCache } from './sessoesListCache';
+import { clearHomeResumoCache } from '../utils/homeResumoIndexedDb';
+import { setCloudLinkEnabled, isCloudLinkEnabled } from '../offline-first/sync/cloudLinkPreference';
+
+const LEGACY_IDB_NAMES = [
+  'taf_cadastros_db',
+  'taf_aplicacoes_db',
+  'taf_aplicadores_db',
+  'taf_cloud_cache_db',
+] as const;
+
+async function deleteLegacyIndexedDatabases(): Promise<void> {
+  if (typeof indexedDB === 'undefined' || typeof indexedDB.deleteDatabase !== 'function') {
+    return;
+  }
+  await Promise.all(
+    LEGACY_IDB_NAMES.map(
+      (name) =>
+        new Promise<void>((resolve) => {
+          try {
+            const req = indexedDB.deleteDatabase(name);
+            req.onsuccess = () => resolve();
+            req.onerror = () => resolve();
+            req.onblocked = () => resolve();
+          } catch {
+            resolve();
+          }
+        }),
+    ),
+  );
+}
+
+/** Zera todas as coleções do Dexie (todos os owners neste aparelho). */
+async function clearEntireTafDexie(): Promise<void> {
+  const db = getTafDatabase();
+  if (!db) return;
+  await Promise.all([
+    db.cadastros.clear(),
+    db.sessoes.clear(),
+    db.aplicadores.clear(),
+    db.preCadastros.clear(),
+    db.syncQueue.clear(),
+    db.cadastroRubricas.clear(),
+    db.sessaoRubricas.clear(),
+  ]);
+}
 
 export type WipeSystemDataOptions = {
   uid: string | null;
@@ -219,13 +270,33 @@ export async function wipeSystemData(options: WipeSystemDataOptions): Promise<Wi
         cloudConnected: canWipeCloud,
         cloudEnabled: canWipeCloud,
       });
+      // Evita espelho nuvem→local reidratar os mesmos ~1000 cadastros após o wipe.
+      const cloudWasOn = isCloudLinkEnabled();
+      if (cloudWasOn) {
+        setCloudLinkEnabled(false);
+      }
       await resetCloudDataCache(uid, resumo);
+      await clearCloudDataCache(uid);
       invalidateRemoteSnapshotCache();
+      try {
+        await clearAllLocalBackupsForOwner(uid);
+      } catch (error) {
+        console.warn('[wipe] clearAllLocalBackupsForOwner:', error);
+      }
       if (getTafDatabase()) {
         await wipeOwnerData(uid);
         await wipeOwnerData(ANONYMOUS_OWNER);
-        await setMeta(`migrated:${uid}`, '0');
+        // «Excluir todos» = aparelho vazio (não só o owner atual).
+        await clearEntireTafDexie();
+        // NÃO zerar migrated — senão o legado/global volta a importar.
+        await setMeta(`migrated:${uid}`, '1');
+        await setMeta(`freshBank:${uid}`, '1');
       }
+      await deleteLegacyIndexedDatabases();
+      clearCadastrosListCache();
+      clearSessoesListCache();
+      clearHomeResumoCache();
+      clearMemoryCloudCache();
       await Promise.all([
         removeAppMeta(preCadastroMetaKey(uid)),
         removeAppMeta(preCadastroMetaKey('local')),
@@ -245,9 +316,11 @@ export async function wipeSystemData(options: WipeSystemDataOptions): Promise<Wi
       if (getTafDatabase()) {
         await syncEngine.resetAfterWipe(uid);
       }
+      await forceNextFullRemoteFetch(uid);
       await yieldToUi();
     } else {
       clearMemoryCloudCache();
+      await deleteLegacyIndexedDatabases();
     }
 
     step += 1;

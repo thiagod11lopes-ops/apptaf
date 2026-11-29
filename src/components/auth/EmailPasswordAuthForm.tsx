@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../Button';
 import { PasswordInput } from './PasswordInput';
 import { TermosCriacaoBancoModal } from './TermosCriacaoBancoModal';
+import { SenhaCriacaoBancoModal } from './SenhaCriacaoBancoModal';
 import { canUseEmailAuth } from '../../services/firebase/googleAuth';
 import { PREMIUM } from '../../theme/premium';
 import {
@@ -80,6 +81,8 @@ export function EmailPasswordAuthForm({
   const [info, setInfo] = useState<string | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsModalVisible, setTermsModalVisible] = useState(false);
+  const [devPasswordModalVisible, setDevPasswordModalVisible] = useState(false);
+  const [newBankAuthorized, setNewBankAuthorized] = useState(false);
   const [recentEmails, setRecentEmails] = useState<string[]>([]);
   const [emailFocused, setEmailFocused] = useState(false);
   const [accessBlockedVisible, setAccessBlockedVisible] = useState(false);
@@ -126,28 +129,53 @@ export function EmailPasswordAuthForm({
     clearDatabaseTermsPreAccepted();
   }, []);
 
+  const enterRegisterMode = useCallback(() => {
+    setMode('register');
+    setInfo(null);
+    setPassword('');
+    setPassword2('');
+    setBossCryptoPassword('');
+    setNeedBossCryptoPassword(false);
+    resetTermsState();
+    setTermsModalVisible(true);
+  }, [resetTermsState]);
+
   const switchMode = useCallback(
     (next: Mode) => {
+      if (next === 'register') {
+        // Exige senha do desenvolvedor antes de abrir o cadastro de banco.
+        setDevPasswordModalVisible(true);
+        return;
+      }
       setMode(next);
       setInfo(null);
       setPassword('');
       setPassword2('');
       setBossCryptoPassword('');
       setNeedBossCryptoPassword(false);
+      setNewBankAuthorized(false);
       if (next === 'login') {
         setTermsModalVisible(false);
         if (!termsAccepted) {
           clearDatabaseTermsPreAccepted();
         }
-      } else if (next === 'register') {
-        resetTermsState();
-        setTermsModalVisible(true);
       } else {
         resetTermsState();
       }
     },
     [resetTermsState, termsAccepted],
   );
+
+  const handleDevPasswordAuthorized = useCallback(() => {
+    setDevPasswordModalVisible(false);
+    setNewBankAuthorized(true);
+    enterRegisterMode();
+  }, [enterRegisterMode]);
+
+  const handleDevPasswordCancel = useCallback(() => {
+    setDevPasswordModalVisible(false);
+    setNewBankAuthorized(false);
+  }, []);
 
   const applyEmailText = useCallback((text: string) => {
     setEmail(text);
@@ -185,6 +213,7 @@ export function EmailPasswordAuthForm({
     setTermsModalVisible(false);
     setTermsAccepted(false);
     clearDatabaseTermsPreAccepted();
+    setNewBankAuthorized(false);
     setMode('login');
     setPassword('');
     setPassword2('');
@@ -205,6 +234,12 @@ export function EmailPasswordAuthForm({
 
     if ((mode === 'register' || mode === 'recovery') && password !== password2) {
       onError?.('As senhas não coincidem.');
+      return;
+    }
+
+    if (mode === 'register' && !newBankAuthorized) {
+      setDevPasswordModalVisible(true);
+      onError?.('Informe a senha de autorização do desenvolvedor para cadastrar um novo banco.');
       return;
     }
 
@@ -310,6 +345,7 @@ export function EmailPasswordAuthForm({
     email,
     mode,
     needBossCryptoPassword,
+    newBankAuthorized,
     onError,
     onRecoveryDone,
     onSuccess,
@@ -511,6 +547,11 @@ export function EmailPasswordAuthForm({
         </Pressable>
       ) : null}
 
+      <SenhaCriacaoBancoModal
+        visible={devPasswordModalVisible}
+        onAuthorized={handleDevPasswordAuthorized}
+        onCancel={handleDevPasswordCancel}
+      />
       <TermosCriacaoBancoModal
         visible={termsModalVisible}
         email={email}

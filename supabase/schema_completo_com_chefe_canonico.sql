@@ -248,6 +248,11 @@ on conflict (key) do update
   set value = excluded.value,
       updated_at = now();
 
+-- Senha para "Cadastrar novo banco" (alterar só via SQL Editor / desenvolvedor).
+insert into public.app_config (key, value)
+values ('new_bank_creation_password', 'Apoio@23')
+on conflict (key) do nothing;
+
 -- ---------------------------------------------------------------------------
 -- 2) Indices
 -- ---------------------------------------------------------------------------
@@ -290,6 +295,28 @@ as $$
   from public.app_config
   where key = 'canonical_boss_email'
   limit 1;
+$$;
+
+create or replace function public.verify_new_bank_creation_password(p_password text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_expected text;
+begin
+  select trim(value) into v_expected
+  from public.app_config
+  where key = 'new_bank_creation_password'
+  limit 1;
+
+  if v_expected is null or length(v_expected) = 0 then
+    v_expected := 'Apoio@23';
+  end if;
+
+  return trim(coalesce(p_password, '')) = v_expected;
+end;
 $$;
 
 create or replace function public.is_canonical_boss()
@@ -379,6 +406,7 @@ grant select, insert on public.database_registry to authenticated;
 grant usage, select on sequence public.database_bank_number_seq to authenticated;
 
 grant execute on function public.canonical_boss_email() to authenticated, anon;
+grant execute on function public.verify_new_bank_creation_password(text) to authenticated, anon;
 grant execute on function public.is_canonical_boss() to authenticated, anon;
 grant execute on function public.is_boss(uuid) to authenticated, anon;
 grant execute on function public.is_active_member_of(uuid) to authenticated, anon;
@@ -406,10 +434,11 @@ alter table public.team_e2e_meta enable row level security;
 alter table public.database_registry enable row level security;
 alter table public.team_e2e_member_wraps enable row level security;
 
--- app_config: só leitura (escrita via SQL Editor / service role)
+-- app_config: só leitura (escrita via SQL Editor / service role).
+-- A senha de criação de banco não é exposta em SELECT (usa RPC de verificação).
 create policy app_config_read on public.app_config
   for select to authenticated, anon
-  using (true);
+  using (key is distinct from 'new_bank_creation_password');
 
 -- member_lookup
 create policy member_lookup_select on public.member_lookup

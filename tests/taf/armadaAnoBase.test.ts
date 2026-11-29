@@ -92,13 +92,17 @@ describe('prancha Armada (Etapa 3)', () => {
   });
 
   it('calcularNotaLinhaTempo usa Anexo P no Armada 2027 e CFN no naval', () => {
-    const fb = { dataNascimento: '01/01/2000', sexo: 'M' as const };
-    // Anexo P 2027 M 18-25 nota 50 = 01:05; CFN alternativa 18-25 nota 50 = 2:15
+    // 01/01/2004 → 22 anos em 2026 (faixa 18–25).
+    const fb = { dataNascimento: '01/01/2004', sexo: 'M' as const };
+    // Anexo P 2027 M 18-25 nota 50 = 01:05; CFN isométrica 2027 M 18-25 nota 50 = 2:10
     expect(calcularNotaLinhaTempo('abdominal_prancha', mmssToMs('01:05'), fb, false, 2027)).toBe(
       '50',
     );
     expect(calcularNotaLinhaTempo('abdominal_prancha', mmssToMs('01:05'), fb, true, 2027)).toBe(
       'REPROVADO',
+    );
+    expect(calcularNotaLinhaTempo('abdominal_prancha', mmssToMs('02:10'), fb, true, 2027)).toBe(
+      '50',
     );
     expect(calcularNotaLinhaTempo('abdominal_prancha', mmssToMs('02:15'), fb, true, 2026)).toBe(
       '50',

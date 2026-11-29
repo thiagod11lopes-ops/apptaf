@@ -269,7 +269,7 @@ export function NormsContentDisplay({ normContent }: Props) {
 
           {rotuloAnoBaseVigenteNoApp()}. Use o seletor de ano-base no Aplicar TAF.
 
-          Prancha isométrica e natação 450 m Armada a partir de 2027; caminhada até 2031.
+          CFN: remador em 2026, prancha isométrica ≥2027. Armada: 450 m e prancha ≥2027; caminhada até 2031.
 
         </Text>
 

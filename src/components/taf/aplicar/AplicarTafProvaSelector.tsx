@@ -91,9 +91,16 @@ const ABDOMINAL_REMADOR: ProvaConfig = {
   icon: Activity,
   colors: ['#2a3320', '#556B2F'],
 };
-const ABDOMINAL_PRANCHA: ProvaConfig = {
+const ABDOMINAL_PRANCHA_ALT: ProvaConfig = {
   id: 'abdominal_prancha',
-  label: 'Abdominal prancha',
+  label: 'Prancha (alternativa)',
+  icon: Shield,
+  colors: ['#3d4a28', '#6b5842'],
+};
+
+const PRANCHA_ISOMETRICA_CFN: ProvaConfig = {
+  id: 'abdominal_prancha',
+  label: 'Prancha isométrica',
   icon: Shield,
   colors: ['#3d4a28', '#6b5842'],
 };
@@ -110,12 +117,25 @@ const PROVA_ROWS_PADRAO: ProvaConfig[][] = [
   [PERMANENCIA, CAMINHADA],
 ];
 
-const PROVA_ROWS_NAVAL: ProvaConfig[][] = [
-  [CORRIDA_3200, NATACAO_100],
-  [PERMANENCIA_NAVAL, FLEXAO_BARRA],
-  [FLEXAO_SOLO, ABDOMINAL_REMADOR],
-  [ABDOMINAL_PRANCHA],
-];
+function rowsNaval(opts: {
+  incluirRemador: boolean;
+  pranchaPadrao: boolean;
+}): ProvaConfig[][] {
+  const rows: ProvaConfig[][] = [
+    [CORRIDA_3200, NATACAO_100],
+    [PERMANENCIA_NAVAL, FLEXAO_BARRA],
+  ];
+  if (opts.incluirRemador) {
+    rows.push([FLEXAO_SOLO, ABDOMINAL_REMADOR]);
+    rows.push([ABDOMINAL_PRANCHA_ALT]);
+  } else {
+    rows.push([
+      FLEXAO_SOLO,
+      opts.pranchaPadrao ? PRANCHA_ISOMETRICA_CFN : ABDOMINAL_PRANCHA_ALT,
+    ]);
+  }
+  return rows;
+}
 
 function rowsArmada(opts: {
   incluirPranchaArmada: boolean;
@@ -138,6 +158,10 @@ type Props = {
   incluirNatacao450?: boolean;
   /** Armada ≤2031: caminhada 4.800 m (oculta após 2031). */
   incluirCaminhada?: boolean;
+  /** CFN 2026: abdominal remador (oculto ≥2027). */
+  incluirRemadorCfn?: boolean;
+  /** CFN ≥2027: prancha isométrica como padrão. */
+  pranchaCfnPadrao?: boolean;
   onSelect: (id: TipoProvaTAF) => void;
 };
 
@@ -211,6 +235,8 @@ export function AplicarTafProvaSelector({
   incluirPranchaArmada = false,
   incluirNatacao450 = false,
   incluirCaminhada = true,
+  incluirRemadorCfn = true,
+  pranchaCfnPadrao = false,
   onSelect,
 }: Props) {
   const { theme } = useTheme();
@@ -219,7 +245,10 @@ export function AplicarTafProvaSelector({
   const { isNativeMobile } = useAplicarTafLayout();
   const rows =
     variant === 'naval'
-      ? PROVA_ROWS_NAVAL
+      ? rowsNaval({
+          incluirRemador: incluirRemadorCfn,
+          pranchaPadrao: pranchaCfnPadrao,
+        })
       : rowsArmada({
           incluirPranchaArmada,
           incluirNatacao450,

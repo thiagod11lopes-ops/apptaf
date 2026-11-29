@@ -1,13 +1,13 @@
 /**
  * Conteúdo de consulta da tela Normas.
  *
- * Etapa 4: natação 450 m (≥2027) e caminhada até 2031 no Aplicar TAF.
- * Tabelas abaixo = consulta baseline 2026.
+ * Etapa 5: matriz CFN por ano (remador 2026 → prancha ≥2027).
+ * Tabelas abaixo = consulta baseline 2026 (+ nota da prancha isométrica CFN ≥2027 no motor).
  * Não alterar índices aqui sem atualizar `src/taf/*Nota.ts` na mesma entrega.
  */
 export const CGCFN_108_NORM_CONTENT = `
 5.5. PONTUAÇÃO DOS ÍNDICES DE AVALIAÇÃO FÍSICA
-Obs: CGCFN-108 2ª Revisão (2026). Selecione o ano-base no Aplicar TAF. Prancha e natação 450 m Armada a partir de 2027; caminhada até 2031. Tabelas abaixo = baseline 2026.
+Obs: CGCFN-108 2ª Revisão (2026). Selecione o ano-base no Aplicar TAF. CFN: remador em 2026; prancha isométrica ≥2027. Armada: 450 m e prancha ≥2027; caminhada até 2031. Tabelas abaixo = baseline 2026.
 5.5.1. Militares, exceto Fuzileiros Navais
 a) Natação (50 m):
 I) Masculino

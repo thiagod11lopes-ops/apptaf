@@ -6,9 +6,11 @@
  * - Etapa 1: índices CFN §5.5.2 alinhados à Rev. 2.
  * - Etapa 2: motor Armada por ano (Anexo P).
  * - Etapa 3: prancha isométrica Armada (≥2027) + seletor de ano-base na UI.
+ * - Etapa 4: natação 450 m + caminhada até 2031.
+ * - Etapa 5: matriz transitória CFN (remador 2026 → prancha ≥2027; força F 2027/2028).
  */
 
-/** Ano-base vigente no app até as etapas 1–5 concluírem a convergência Rev. 2. */
+/** Ano-base padrão do app (baseline Rev. 2). */
 export const ANO_BASE_TAF_DEFAULT = 2026 as const;
 
 /** Revisão normativa de referência (documento oficial). */

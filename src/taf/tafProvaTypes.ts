@@ -84,9 +84,8 @@ export function tituloProvaTaf(
   if (tipo === 'flexao_solo') return 'Flexão no solo';
   if (tipo === 'abdominal_remador') return 'Abdominal remador';
   if (tipo === 'abdominal_prancha') {
-    if (!modoTafNaval && (opts?.anoBaseTaf ?? 0) >= 2027) {
-      return 'Prancha isométrica';
-    }
+    if ((opts?.anoBaseTaf ?? 0) >= 2027) return 'Prancha isométrica';
+    if (modoTafNaval) return 'Prancha (alternativa)';
     return 'Abdominal prancha';
   }
   return 'Prova';

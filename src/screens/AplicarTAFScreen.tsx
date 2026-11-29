@@ -146,6 +146,11 @@ import {
   natacao450Disponivel,
   pranchaArmadaDisponivel,
 } from '../taf/armadaPeriodoAno';
+import {
+  pranchaCfnPadrao as isPranchaCfnPadrao,
+  remadorCfnDisponivel,
+  rotuloHintCfnAnoBase,
+} from '../taf/cfnMatrizProvas';
 import { AnoBaseTafSeletor } from '../components/taf/aplicar/AnoBaseTafSeletor';
 import { formatMsByModality, parseTafPerformanceInput, type TafModality } from '../taf/tafTimeFormat';
 import {
@@ -3827,13 +3832,13 @@ export default function AplicarTAFScreen() {
                 value={anoBaseTaf}
                 onChange={setAnoBaseTaf}
                 hint={
-                  !modoTafNaval && natacao450Disponivel(anoBaseTaf)
-                    ? 'A partir de 2027: natação 450 m alternativa à corrida; caminhada só até 2031.'
-                    : !modoTafNaval && pranchaArmadaDisponivel(anoBaseTaf)
-                      ? 'A partir de 2027 a prancha isométrica entra no TAF Armada.'
-                      : !modoTafNaval
-                        ? 'Em 2026 a natação 450 m e a prancha Armada ainda não são exigidas.'
-                        : undefined
+                  modoTafNaval
+                    ? rotuloHintCfnAnoBase(anoBaseTaf)
+                    : natacao450Disponivel(anoBaseTaf)
+                      ? 'A partir de 2027: natação 450 m alternativa à corrida; caminhada só até 2031.'
+                      : pranchaArmadaDisponivel(anoBaseTaf)
+                        ? 'A partir de 2027 a prancha isométrica entra no TAF Armada.'
+                        : 'Em 2026 a natação 450 m e a prancha Armada ainda não são exigidas.'
                 }
               />
               <AplicarTafProvaSelector
@@ -3841,6 +3846,8 @@ export default function AplicarTAFScreen() {
                 incluirPranchaArmada={!modoTafNaval && pranchaArmadaDisponivel(anoBaseTaf)}
                 incluirNatacao450={!modoTafNaval && natacao450Disponivel(anoBaseTaf)}
                 incluirCaminhada={modoTafNaval || caminhadaDisponivel(anoBaseTaf)}
+                incluirRemadorCfn={modoTafNaval && remadorCfnDisponivel(anoBaseTaf)}
+                pranchaCfnPadrao={modoTafNaval && isPranchaCfnPadrao(anoBaseTaf)}
                 onSelect={handleProvaSelect}
               />
             </View>

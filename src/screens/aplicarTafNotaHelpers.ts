@@ -71,7 +71,7 @@ export function calcularNotaLinhaTempo(
     if (usaTabelaPranchaArmada(modoTafNaval, anoBase)) {
       return textoNotaAbdominalPranchaArmada(tempoMs, idade, fb.sexo, anoBase);
     }
-    return textoNotaAbdominalPrancha(tempoMs, idade, fb.sexo);
+    return textoNotaAbdominalPrancha(tempoMs, idade, fb.sexo, anoBase);
   }
   return '—';
 }
@@ -161,7 +161,7 @@ export function aplicarResultadoNoCadastro(
     const tempoStr = formatMsByModality('natacao', tempoMs);
     const notaTexto = usaTabelaPranchaArmada(modoTafNaval, anoBase)
       ? textoNotaAbdominalPranchaArmada(tempoMs, idade, sexo, anoBase)
-      : textoNotaAbdominalPrancha(tempoMs, idade, sexo);
+      : textoNotaAbdominalPrancha(tempoMs, idade, sexo, anoBase);
     const nota = notaAbdominalPranchaParaPersistencia(notaTexto);
     return {
       ...comAnoBase,

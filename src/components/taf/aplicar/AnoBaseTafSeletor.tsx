@@ -1,10 +1,9 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../../../contexts/ThemeContext';
 import {
   type NormaCgcfn108Selecao,
   rotuloHintNormaSelecao,
-  rotuloNormaCgcfn108Selecao,
 } from '../../../taf/anoBaseTaf';
 import { PREMIUM } from '../../../theme/premium';
 
@@ -18,11 +17,14 @@ type Props = {
   hint?: string;
 };
 
-const OPCOES: NormaCgcfn108Selecao[] = ['anterior', 'rev2'];
+const OPCOES: Array<{ id: NormaCgcfn108Selecao; label: string }> = [
+  { id: 'anterior', label: 'Revisão anterior' },
+  { id: 'rev2', label: '2ª Revisão' },
+];
 
 /**
  * Seletor profissional: norma CGCFN-108 (não lista de anos).
- * O ano-base da Rev. 2 vem do ano civil automático.
+ * O ano-base da Rev. 2 vem do ano civil automático (≥2027).
  */
 export function AnoBaseTafSeletor({ value, onChange, anoBaseDerivado, hint }: Props) {
   const { theme } = useTheme();
@@ -35,14 +37,16 @@ export function AnoBaseTafSeletor({ value, onChange, anoBaseDerivado, hint }: Pr
         Norma de avaliação
       </Text>
       <View style={styles.chips}>
-        {OPCOES.map((norma) => {
-          const selected = norma === value;
+        {OPCOES.map((opcao) => {
+          const selected = opcao.id === value;
           return (
-            <Pressable
-              key={norma}
+            <TouchableOpacity
+              key={opcao.id}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              onPress={() => onChange(norma)}
+              accessibilityLabel={opcao.label}
+              activeOpacity={0.85}
+              onPress={() => onChange(opcao.id)}
               style={[
                 styles.chip,
                 {
@@ -50,8 +54,8 @@ export function AnoBaseTafSeletor({ value, onChange, anoBaseDerivado, hint }: Pr
                   borderColor: selected ? theme.primary : theme.border,
                   backgroundColor: selected
                     ? theme.isDark
-                      ? 'rgba(99,102,241,0.22)'
-                      : 'rgba(99,102,241,0.12)'
+                      ? 'rgba(37,99,235,0.22)'
+                      : 'rgba(37,99,235,0.12)'
                     : theme.backgroundSecondary,
                 },
               ]}
@@ -66,9 +70,9 @@ export function AnoBaseTafSeletor({ value, onChange, anoBaseDerivado, hint }: Pr
                   },
                 ]}
               >
-                {rotuloNormaCgcfn108Selecao(norma)}
+                {opcao.label}
               </Text>
-            </Pressable>
+            </TouchableOpacity>
           );
         })}
       </View>

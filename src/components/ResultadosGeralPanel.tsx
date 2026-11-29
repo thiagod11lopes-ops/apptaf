@@ -9,7 +9,14 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Download, Filter, ChevronDown, BarChart3 } from 'lucide-react-native';
+import { Download, Filter, ChevronDown, BarChart3, FileSpreadsheet, FileText } from 'lucide-react-native';
+import {
+  exportarAnexoDCsv,
+  exportarAssentamentosTxt,
+  exportarRelatorioAnualDaNorma,
+} from '../utils/exportRelatorioAnualTaf';
+import { resolveAnoBaseTaf } from '../taf/anoBaseTaf';
+import { SalvamentoCanceladoError } from '../utils/salvarArquivoNaPasta';
 import { useTheme } from '../contexts/ThemeContext';
 import { ResultadosGeralTable } from './ResultadosGeralTable';
 import { ResultadosResumoModal } from './ResultadosResumoModal';
@@ -159,6 +166,7 @@ export function ResultadosGeralPanel({
   const [excluindo, setExcluindo] = useState(false);
   const [salvandoCompleto, setSalvandoCompleto] = useState(false);
   const [preparandoPreview, setPreparandoPreview] = useState(false);
+  const [exportandoAdmin, setExportandoAdmin] = useState(false);
   const [avisoPdf, setAvisoPdf] = useState<string | null>(null);
   const [previewCompleto, setPreviewCompleto] = useState<{
     blocos: ResultadosTafPdfBloco[];
@@ -290,6 +298,63 @@ export function ResultadosGeralPanel({
     },
     [salvandoCompleto],
   );
+
+  const exportarRelatorioAnexo = useCallback(async () => {
+    if (exportandoAdmin || lista.length === 0) return;
+    setExportandoAdmin(true);
+    setAvisoPdf(null);
+    try {
+      const ano = resolveAnoBaseTaf(
+        sessoes.find((s) => s.anoBaseTaf != null)?.anoBaseTaf ?? null,
+      );
+      const msg = await exportarRelatorioAnualDaNorma(lista, normaTaf, {
+        ano,
+        cadastros,
+      });
+      setAvisoPdf(msg);
+    } catch (e) {
+      if (e instanceof SalvamentoCanceladoError) return;
+      const msg = e instanceof Error ? e.message : 'Falha ao exportar Anexo E/F.';
+      setAvisoPdf(msg);
+    } finally {
+      setExportandoAdmin(false);
+    }
+  }, [exportandoAdmin, lista, normaTaf, cadastros, sessoes]);
+
+  const exportarAnexoD = useCallback(async () => {
+    if (exportandoAdmin || lista.length === 0) return;
+    setExportandoAdmin(true);
+    setAvisoPdf(null);
+    try {
+      const ano = resolveAnoBaseTaf(
+        sessoes.find((s) => s.anoBaseTaf != null)?.anoBaseTaf ?? null,
+      );
+      const msg = await exportarAnexoDCsv(lista, { ano });
+      setAvisoPdf(msg);
+    } catch (e) {
+      if (e instanceof SalvamentoCanceladoError) return;
+      const msg = e instanceof Error ? e.message : 'Falha ao exportar Anexo D.';
+      setAvisoPdf(msg);
+    } finally {
+      setExportandoAdmin(false);
+    }
+  }, [exportandoAdmin, lista, sessoes]);
+
+  const exportarAssentamentos = useCallback(async () => {
+    if (exportandoAdmin || lista.length === 0) return;
+    setExportandoAdmin(true);
+    setAvisoPdf(null);
+    try {
+      const msg = await exportarAssentamentosTxt(lista, normaTaf);
+      setAvisoPdf(msg);
+    } catch (e) {
+      if (e instanceof SalvamentoCanceladoError) return;
+      const msg = e instanceof Error ? e.message : 'Falha ao exportar assentamentos.';
+      setAvisoPdf(msg);
+    } finally {
+      setExportandoAdmin(false);
+    }
+  }, [exportandoAdmin, lista, normaTaf]);
 
   const abrirEdicao = useCallback(
     (item: ResultadoGeralItem) => {
@@ -428,6 +493,72 @@ export function ResultadosGeralPanel({
             )}
           </LinearGradient>
         </TouchableOpacity>
+      ) : null}
+
+      {!carregando && lista.length > 0 ? (
+        <View style={styles.adminExportRow}>
+          <TouchableOpacity
+            onPress={() => void exportarRelatorioAnexo()}
+            disabled={exportandoAdmin}
+            activeOpacity={0.88}
+            accessibilityLabel={
+              normaTaf === 'cfn'
+                ? 'Exportar Anexo F relatório TAF CFN em CSV'
+                : 'Exportar Anexo E relatório TAF Armada em CSV'
+            }
+            style={[
+              styles.adminExportBtn,
+              {
+                backgroundColor: glass.highlight,
+                borderColor: glass.border,
+                opacity: exportandoAdmin ? 0.7 : 1,
+              },
+            ]}
+          >
+            <FileSpreadsheet size={15} color={theme.primary} strokeWidth={2.4} />
+            <Text style={[styles.adminExportLabel, { color: theme.textSecondary }]}>
+              {normaTaf === 'cfn' ? 'Anexo F (CSV)' : 'Anexo E (CSV)'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => void exportarAnexoD()}
+            disabled={exportandoAdmin}
+            activeOpacity={0.88}
+            accessibilityLabel="Exportar Anexo D relatório estatístico em CSV"
+            style={[
+              styles.adminExportBtn,
+              {
+                backgroundColor: glass.highlight,
+                borderColor: glass.border,
+                opacity: exportandoAdmin ? 0.7 : 1,
+              },
+            ]}
+          >
+            <FileSpreadsheet size={15} color={theme.primary} strokeWidth={2.4} />
+            <Text style={[styles.adminExportLabel, { color: theme.textSecondary }]}>
+              Anexo D (CSV)
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => void exportarAssentamentos()}
+            disabled={exportandoAdmin}
+            activeOpacity={0.88}
+            accessibilityLabel="Exportar textos de assentamento APR ou REP"
+            style={[
+              styles.adminExportBtn,
+              {
+                backgroundColor: glass.highlight,
+                borderColor: glass.border,
+                opacity: exportandoAdmin ? 0.7 : 1,
+              },
+            ]}
+          >
+            <FileText size={15} color={theme.primary} strokeWidth={2.4} />
+            <Text style={[styles.adminExportLabel, { color: theme.textSecondary }]}>
+              Assentamentos
+            </Text>
+          </TouchableOpacity>
+        </View>
       ) : null}
 
       {avisoPdf ? (
@@ -706,6 +837,27 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     textAlign: 'center',
     lineHeight: 18,
+  },
+  adminExportRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 10,
+  },
+  adminExportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: PREMIUM.radiusMd,
+    borderWidth: 1,
+    flexGrow: 1,
+    minWidth: '30%',
+  },
+  adminExportLabel: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   resumoBtn: {
     flexDirection: 'row',

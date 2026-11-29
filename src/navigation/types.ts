@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { AplicadorAssinaturaResumo } from '../types/aplicadorAssinatura';
+import type { TafEventoAdmin } from '../taf/tafPrazosAdmin';
 
 export type ResultadoCorridaItem = {
   corredor: number;
@@ -29,6 +30,11 @@ export type ResultadoCorridaItem = {
   desistencia?: boolean;
   /** Corrida: voltas marcadas no momento da desistência (nota REP. (n VOLTA/VOLTAS)). */
   voltasDesistencia?: number;
+  /**
+   * Metadado administrativo (§5.2.5 recurso / §5.2.6 protesto).
+   * Não altera o cálculo de nota; o resultado vigente permanece o da repetição/aplicação.
+   */
+  eventoAdmin?: TafEventoAdmin;
 };
 
 /** Abas principais (keep-alive). */

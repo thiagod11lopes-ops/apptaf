@@ -8,6 +8,7 @@
  * - Etapa 3: prancha isométrica Armada (≥2027) + seletor de ano-base na UI.
  * - Etapa 4: natação 450 m + caminhada até 2031.
  * - Etapa 5: matriz transitória CFN (remador 2026 → prancha ≥2027; força F 2027/2028).
+ * - Etapa 6: fluxos administrativos (recurso/protesto, assentamentos, Anexos D/E/F).
  */
 
 /** Ano-base padrão do app (baseline Rev. 2). */

@@ -269,7 +269,7 @@ export function NormsContentDisplay({ normContent }: Props) {
 
           {rotuloAnoBaseVigenteNoApp()}. Use o seletor de ano-base no Aplicar TAF.
 
-          CFN: remador em 2026, prancha isométrica ≥2027. Armada: 450 m e prancha ≥2027; caminhada até 2031.
+          Fluxos admin (Anexos D/E/F, assentamentos) no Resultado Geral. CFN/Armada por ano-base no Aplicar TAF.
 
         </Text>
 

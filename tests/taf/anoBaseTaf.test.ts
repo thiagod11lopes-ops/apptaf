@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ANO_BASE_REVISAO_ANTERIOR,
   ANO_BASE_TAF_DEFAULT,
   BASELINE_MOTOR_NOTAS_ARQUIVOS,
+  anoCivilAplicacao,
+  inferNormaFromAnoBase,
   isAnoBaseTafValido,
+  resolveAnoBaseFromNorma,
   resolveAnoBaseTaf,
   rotuloAnoBaseVigenteNoApp,
+  rotuloHintNormaSelecao,
   rotuloNormaCgcfn108,
+  rotuloNormaCgcfn108Selecao,
 } from '../../src/taf/anoBaseTaf';
 
 describe('anoBaseTaf', () => {
@@ -24,12 +30,29 @@ describe('anoBaseTaf', () => {
     expect(resolveAnoBaseTaf(Number.NaN)).toBe(2026);
   });
 
-  it('mantém inventário baseline não vazio', () => {
-    expect(BASELINE_MOTOR_NOTAS_ARQUIVOS.length).toBeGreaterThanOrEqual(8);
+  it('Rev. 2 usa ano civil automático', () => {
+    expect(resolveAnoBaseFromNorma('rev2', new Date(2027, 5, 1))).toBe(2027);
+    expect(resolveAnoBaseFromNorma('rev2', new Date(2028, 0, 15))).toBe(2028);
+    expect(anoCivilAplicacao(new Date(2030, 11, 31))).toBe(2030);
+  });
+
+  it('revisão anterior mapeia motor legado', () => {
+    expect(ANO_BASE_REVISAO_ANTERIOR).toBe(2025);
+    expect(resolveAnoBaseFromNorma('anterior')).toBe(2025);
+    expect(inferNormaFromAnoBase(2025)).toBe('anterior');
+    expect(inferNormaFromAnoBase(2026)).toBe('rev2');
+    expect(inferNormaFromAnoBase(2028)).toBe('rev2');
   });
 
   it('rótulos de consulta', () => {
     expect(rotuloNormaCgcfn108()).toContain('2ª Revisão');
-    expect(rotuloAnoBaseVigenteNoApp()).toContain('2026');
+    expect(rotuloNormaCgcfn108Selecao('rev2')).toContain('2ª Revisão');
+    expect(rotuloNormaCgcfn108Selecao('anterior')).toContain('anterior');
+    expect(rotuloHintNormaSelecao('rev2', 2027)).toContain('2027');
+    expect(rotuloAnoBaseVigenteNoApp()).toContain(String(ANO_BASE_TAF_DEFAULT));
+  });
+
+  it('mantém inventário baseline não vazio', () => {
+    expect(BASELINE_MOTOR_NOTAS_ARQUIVOS.length).toBeGreaterThanOrEqual(8);
   });
 });

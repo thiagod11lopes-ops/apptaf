@@ -7,7 +7,7 @@
  */
 export const CGCFN_108_NORM_CONTENT = `
 5.5. PONTUAÇÃO DOS ÍNDICES DE AVALIAÇÃO FÍSICA
-Obs: CGCFN-108 2ª Revisão (2026). Selecione o ano-base no Aplicar TAF. Relatórios Anexos D/E/F e assentamentos no Resultado Geral. Tabelas abaixo = baseline 2026.
+Obs: CGCFN-108 2ª Revisão (2026). No Aplicar TAF selecione a norma (Rev. 2 ou anterior); o ano-base da Rev. 2 é automático. Relatórios Anexos D/E/F e assentamentos no Resultado Geral. Tabelas abaixo = baseline 2026.
 5.5.1. Militares, exceto Fuzileiros Navais
 a) Natação (50 m):
 I) Masculino

@@ -1,26 +1,32 @@
 /**
- * Ano-base do TAF-a e baseline do motor de notas.
+ * Norma CGCFN-108 e ano-base do motor de notas.
  *
- * Migração CGCFN-108 2ª Revisão (2026):
- * - Etapa 0: persiste `anoBaseTaf` (default 2026).
- * - Etapa 1: índices CFN §5.5.2 alinhados à Rev. 2.
- * - Etapa 2: motor Armada por ano (Anexo P).
- * - Etapa 3: prancha isométrica Armada (≥2027) + seletor de ano-base na UI.
- * - Etapa 4: natação 450 m + caminhada até 2031.
- * - Etapa 5: matriz transitória CFN (remador 2026 → prancha ≥2027; força F 2027/2028).
- * - Etapa 6: fluxos administrativos (recurso/protesto, assentamentos, Anexos D/E/F).
+ * UI: o aplicador escolhe a **revisão** (Rev. 2 ou anterior).
+ * Com Rev. 2, o ano-base é o **ano civil automático** da aplicação
+ * (regras transitórias 2026 / 2027 / ≥2028).
  */
 
 /** Ano-base padrão do app (baseline Rev. 2). */
 export const ANO_BASE_TAF_DEFAULT = 2026 as const;
 
-/** Revisão normativa de referência (documento oficial). */
+/**
+ * Ano-base usado quando a norma selecionada é a revisão anterior à Rev. 2.
+ * Mapeia para motor pré-Anexo P progressivo / CFN com remador (matriz ≤2026).
+ */
+export const ANO_BASE_REVISAO_ANTERIOR = 2025 as const;
+
+/** Revisão normativa de referência (documento oficial Rev. 2). */
 export const CGCFN_108_REVISAO = 2 as const;
 
 /** Ano de publicação da 2ª revisão. */
 export const CGCFN_108_ANO_PUBLICACAO = 2026 as const;
 
 export type AnoBaseTaf = number;
+
+/** Seleção profissional na UI do Aplicar TAF. */
+export type NormaCgcfn108Selecao = 'rev2' | 'anterior';
+
+export const NORMA_CGCFN108_META_KEY = 'taf:normaCgcfn108';
 
 const ANO_MIN = 2021;
 const ANO_MAX = 2100;
@@ -33,6 +39,59 @@ export function isAnoBaseTafValido(value: unknown): value is number {
 export function resolveAnoBaseTaf(value?: number | null): number {
   if (!isAnoBaseTafValido(value)) return ANO_BASE_TAF_DEFAULT;
   return Math.trunc(value);
+}
+
+/** Ano civil da aplicação (TAF do ano corrente). */
+export function anoCivilAplicacao(agora: Date = new Date()): number {
+  const y = agora.getFullYear();
+  return isAnoBaseTafValido(y) ? y : ANO_BASE_TAF_DEFAULT;
+}
+
+export function isNormaCgcfn108Selecao(value: unknown): value is NormaCgcfn108Selecao {
+  return value === 'rev2' || value === 'anterior';
+}
+
+/**
+ * Converte a norma escolhida no ano-base do motor.
+ * Rev. 2 → ano civil automático; anterior → motor legado (2025).
+ */
+export function resolveAnoBaseFromNorma(
+  norma: NormaCgcfn108Selecao,
+  agora: Date = new Date(),
+): number {
+  if (norma === 'anterior') return ANO_BASE_REVISAO_ANTERIOR;
+  return anoCivilAplicacao(agora);
+}
+
+/** Infere a norma a partir de um ano-base já gravado (sessões/legado). */
+export function inferNormaFromAnoBase(anoBase?: number | null): NormaCgcfn108Selecao {
+  const a = resolveAnoBaseTaf(anoBase);
+  return a < CGCFN_108_ANO_PUBLICACAO ? 'anterior' : 'rev2';
+}
+
+export function rotuloNormaCgcfn108Selecao(norma: NormaCgcfn108Selecao): string {
+  if (norma === 'anterior') return 'CGCFN-108 · revisão anterior';
+  return `CGCFN-108 · ${CGCFN_108_REVISAO}ª Revisão`;
+}
+
+export function rotuloNormaCgcfn108(): string {
+  return `CGCFN-108 · ${CGCFN_108_REVISAO}ª Revisão (${CGCFN_108_ANO_PUBLICACAO})`;
+}
+
+export function rotuloAnoBaseVigenteNoApp(anoBase?: number | null): string {
+  return `Ano-base no app: ${resolveAnoBaseTaf(anoBase)}`;
+}
+
+/** Texto auxiliar sob o seletor de norma. */
+export function rotuloHintNormaSelecao(
+  norma: NormaCgcfn108Selecao,
+  anoBase?: number | null,
+): string {
+  if (norma === 'anterior') {
+    return 'Revisão anterior: índices e provas do regime pré-2ª Revisão (sem Anexo P progressivo).';
+  }
+  const a = resolveAnoBaseTaf(anoBase ?? anoCivilAplicacao());
+  return `2ª Revisão · ano-base automático ${a} (regras do ano civil da aplicação).`;
 }
 
 /**
@@ -53,11 +112,3 @@ export const BASELINE_MOTOR_NOTAS_ARQUIVOS = [
   'src/taf/fnFaixaEtaria.ts',
   'src/data/normasData.ts',
 ] as const;
-
-export function rotuloNormaCgcfn108(): string {
-  return `CGCFN-108 · ${CGCFN_108_REVISAO}ª Revisão (${CGCFN_108_ANO_PUBLICACAO})`;
-}
-
-export function rotuloAnoBaseVigenteNoApp(anoBase?: number | null): string {
-  return `Ano-base no app: ${resolveAnoBaseTaf(anoBase)}`;
-}

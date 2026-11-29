@@ -14,7 +14,7 @@ export const CONSULTA_TFM: BlocoConsultaNorma = {
     'O TFM prepara o militar para o TAF-a; a periodização e as turmas ficam a cargo da OM.',
     'O app registra presença TFM e aplica o TAF-a; não substitui o planejamento de treino da OM.',
     'Anexo D (Resultado Geral) prevê campos de início do Programa de TFM e dificuldades enfrentadas.',
-    'Índices de pontuação do TAF-a: ver planilha §5.5 e seletor de ano-base no Aplicar TAF.',
+    'Índices de pontuação do TAF-a: ver planilha §5.5 e seletor de norma (Rev. 2 / anterior) no Aplicar TAF.',
   ],
 };
 

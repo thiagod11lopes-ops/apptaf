@@ -269,9 +269,10 @@ export function NormsContentDisplay({ normContent }: Props) {
 
         <Text style={[ts.caption, { color: theme.textMuted, marginTop: 8, lineHeight: 18 }]}>
 
-          {rotuloAnoBaseVigenteNoApp()}. Use o seletor de ano-base no Aplicar TAF.
+          {rotuloAnoBaseVigenteNoApp()}. No Aplicar TAF, escolha a norma (Rev. 2 ou anterior);
+          o ano-base da Rev. 2 segue o ano civil automaticamente.
 
-          Fluxos admin (Anexos D/E/F, assentamentos) no Resultado Geral. CFN/Armada por ano-base no Aplicar TAF.
+          Fluxos admin (Anexos D/E/F, assentamentos) no Resultado Geral.
 
           Capítulos TFM / Aspecto / auditoria / TAF-i / TAF-Esp: abas abaixo.
 

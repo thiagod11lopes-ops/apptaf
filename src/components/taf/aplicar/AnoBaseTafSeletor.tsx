@@ -1,41 +1,52 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '../../../contexts/ThemeContext';
-import { ANOS_BASE_TAF_SELETOR } from '../../../taf/armadaPeriodoAno';
+import {
+  type NormaCgcfn108Selecao,
+  rotuloHintNormaSelecao,
+  rotuloNormaCgcfn108Selecao,
+} from '../../../taf/anoBaseTaf';
 import { PREMIUM } from '../../../theme/premium';
 
 type Props = {
-  value: number;
-  onChange: (ano: number) => void;
-  /** Texto auxiliar sob o seletor. */
+  /** Norma escolhida (Rev. 2 ou anterior). */
+  value: NormaCgcfn108Selecao;
+  onChange: (norma: NormaCgcfn108Selecao) => void;
+  /** Ano-base derivado (automático na Rev. 2) — só para o hint. */
+  anoBaseDerivado?: number;
+  /** Sobrescreve o hint padrão. */
   hint?: string;
 };
 
-export function AnoBaseTafSeletor({ value, onChange, hint }: Props) {
+const OPCOES: NormaCgcfn108Selecao[] = ['rev2', 'anterior'];
+
+/**
+ * Seletor profissional: norma CGCFN-108 (não lista de anos).
+ * O ano-base da Rev. 2 vem do ano civil automático.
+ */
+export function AnoBaseTafSeletor({ value, onChange, anoBaseDerivado, hint }: Props) {
   const { theme } = useTheme();
   const ts = theme.textStyles;
+  const hintText = hint ?? rotuloHintNormaSelecao(value, anoBaseDerivado);
 
   return (
     <View style={styles.wrap}>
       <Text style={[ts.caption, { color: theme.textMuted, fontWeight: '700' }]}>
-        Ano-base do TAF-a
+        Norma de avaliação
       </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        {ANOS_BASE_TAF_SELETOR.map((ano) => {
-          const selected = ano === value;
+      <View style={styles.chips}>
+        {OPCOES.map((norma) => {
+          const selected = norma === value;
           return (
             <Pressable
-              key={ano}
+              key={norma}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              onPress={() => onChange(ano)}
+              onPress={() => onChange(norma)}
               style={[
                 styles.chip,
                 {
+                  flex: 1,
                   borderColor: selected ? theme.primary : theme.border,
                   backgroundColor: selected
                     ? theme.isDark
@@ -51,17 +62,18 @@ export function AnoBaseTafSeletor({ value, onChange, hint }: Props) {
                   {
                     color: selected ? theme.primary : theme.textSecondary,
                     fontWeight: '800',
+                    textAlign: 'center',
                   },
                 ]}
               >
-                {ano}
+                {rotuloNormaCgcfn108Selecao(norma)}
               </Text>
             </Pressable>
           );
         })}
-      </ScrollView>
-      {hint ? (
-        <Text style={[ts.caption, { color: theme.textMuted, lineHeight: 16 }]}>{hint}</Text>
+      </View>
+      {hintText ? (
+        <Text style={[ts.caption, { color: theme.textMuted, lineHeight: 16 }]}>{hintText}</Text>
       ) : null}
     </View>
   );
@@ -73,9 +85,9 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderRadius: PREMIUM.radiusMd,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minWidth: 56,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
     alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -140,7 +140,15 @@ import {
 import { cadastroPrecisaCompletarDadosTaf, dataNascimentoCadastroValida, vinculoCadastroValido } from '../utils/cadastroDadosTaf';
 import { dataHojeBr } from '../utils/tafRegistro';
 import { detectarConflitoCorridaCaminhada, removerModalidadeOpostaDistanciaDoHistorico } from '../utils/corridaCaminhadaExcludente';
-import { ANO_BASE_TAF_DEFAULT, resolveAnoBaseTaf } from '../taf/anoBaseTaf';
+import {
+  inferNormaFromAnoBase,
+  isNormaCgcfn108Selecao,
+  NORMA_CGCFN108_META_KEY,
+  resolveAnoBaseFromNorma,
+  resolveAnoBaseTaf,
+  rotuloHintNormaSelecao,
+  type NormaCgcfn108Selecao,
+} from '../taf/anoBaseTaf';
 import {
   caminhadaDisponivel,
   natacao450Disponivel,
@@ -152,6 +160,7 @@ import {
   rotuloHintCfnAnoBase,
 } from '../taf/cfnMatrizProvas';
 import { AnoBaseTafSeletor } from '../components/taf/aplicar/AnoBaseTafSeletor';
+import { readAppMeta, writeAppMeta } from '../offline-first/db/appMeta';
 import { formatMsByModality, parseTafPerformanceInput, type TafModality } from '../taf/tafTimeFormat';
 import {
   formatNotaDesistenciaCorrida,
@@ -256,7 +265,27 @@ export default function AplicarTAFScreen() {
   } | null>(null);
   const [modoPreCadastro, setModoPreCadastro] = useState(false);
   const [modoTafNaval, setModoTafNaval] = useState(false);
-  const [anoBaseTaf, setAnoBaseTaf] = useState<number>(ANO_BASE_TAF_DEFAULT);
+  const [normaCgcfn108, setNormaCgcfn108] = useState<NormaCgcfn108Selecao>('rev2');
+  const [anoBaseTaf, setAnoBaseTaf] = useState<number>(() => resolveAnoBaseFromNorma('rev2'));
+
+  const aplicarNormaCgcfn108 = useCallback((norma: NormaCgcfn108Selecao) => {
+    setNormaCgcfn108(norma);
+    setAnoBaseTaf(resolveAnoBaseFromNorma(norma));
+    void writeAppMeta(NORMA_CGCFN108_META_KEY, norma);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const saved = await readAppMeta(NORMA_CGCFN108_META_KEY);
+      if (cancelled || !isNormaCgcfn108Selecao(saved)) return;
+      setNormaCgcfn108(saved);
+      setAnoBaseTaf(resolveAnoBaseFromNorma(saved));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [repeticoesParticipantes, setRepeticoesParticipantes] = useState<string[]>([]);
   const [listaPreCadastros, setListaPreCadastros] = useState<PreCadastroTaf[]>([]);
   const [preCadastroParaExcluir, setPreCadastroParaExcluir] = useState<PreCadastroTaf | null>(null);
@@ -842,7 +871,11 @@ export default function AplicarTAFScreen() {
       tipoProvaRef.current = tipo;
       setTipoProva(tipo);
       setModoTafNaval(session.modoTafNaval);
-      setAnoBaseTaf(resolveAnoBaseTaf(session.anoBaseTaf));
+      {
+        const anoSessao = resolveAnoBaseTaf(session.anoBaseTaf);
+        setNormaCgcfn108(inferNormaFromAnoBase(anoSessao));
+        setAnoBaseTaf(anoSessao);
+      }
       setModoPreCadastro(false);
       setMostrarListaPreCadastro(false);
       setMostrarFatoresRisco(false);
@@ -3128,7 +3161,11 @@ export default function AplicarTAFScreen() {
         tipoProvaRef.current = tipo;
         setTipoProva(tipo);
         setModoTafNaval(normaCfn);
-        setAnoBaseTaf(resolveAnoBaseTaf(pre.anoBaseTaf));
+        {
+          const anoPre = resolveAnoBaseTaf(pre.anoBaseTaf);
+          setNormaCgcfn108(inferNormaFromAnoBase(anoPre));
+          setAnoBaseTaf(anoPre);
+        }
         setModoPreCadastro(false);
         setMostrarListaPreCadastro(false);
         setMostrarFatoresRisco(false);
@@ -3215,7 +3252,11 @@ export default function AplicarTAFScreen() {
         tipoProvaRef.current = pre.tipoProva;
         setTipoProva(pre.tipoProva);
         setModoTafNaval((pre.normaTaf ?? 'armada') === 'cfn');
-        setAnoBaseTaf(resolveAnoBaseTaf(pre.anoBaseTaf));
+        {
+          const anoPre = resolveAnoBaseTaf(pre.anoBaseTaf);
+          setNormaCgcfn108(inferNormaFromAnoBase(anoPre));
+          setAnoBaseTaf(anoPre);
+        }
         setModoPreCadastro(true);
         setMostrarListaPreCadastro(false);
         setMostrarFatoresRisco(false);
@@ -3829,16 +3870,19 @@ export default function AplicarTAFScreen() {
                 }
               />
               <AnoBaseTafSeletor
-                value={anoBaseTaf}
-                onChange={setAnoBaseTaf}
+                value={normaCgcfn108}
+                onChange={aplicarNormaCgcfn108}
+                anoBaseDerivado={anoBaseTaf}
                 hint={
                   modoTafNaval
-                    ? rotuloHintCfnAnoBase(anoBaseTaf)
-                    : natacao450Disponivel(anoBaseTaf)
-                      ? 'A partir de 2027: natação 450 m alternativa à corrida; caminhada só até 2031.'
-                      : pranchaArmadaDisponivel(anoBaseTaf)
-                        ? 'A partir de 2027 a prancha isométrica entra no TAF Armada.'
-                        : 'Em 2026 a natação 450 m e a prancha Armada ainda não são exigidas.'
+                    ? `${rotuloHintNormaSelecao(normaCgcfn108, anoBaseTaf)} ${rotuloHintCfnAnoBase(anoBaseTaf)}`
+                    : normaCgcfn108 === 'anterior'
+                      ? rotuloHintNormaSelecao('anterior')
+                      : natacao450Disponivel(anoBaseTaf)
+                        ? `${rotuloHintNormaSelecao('rev2', anoBaseTaf)} Natação 450 m e caminhada conforme o ano civil.`
+                        : pranchaArmadaDisponivel(anoBaseTaf)
+                          ? `${rotuloHintNormaSelecao('rev2', anoBaseTaf)} Prancha isométrica liberada neste ano.`
+                          : rotuloHintNormaSelecao('rev2', anoBaseTaf)
                 }
               />
               <AplicarTafProvaSelector

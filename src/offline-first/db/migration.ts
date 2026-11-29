@@ -87,17 +87,29 @@ async function readLegacyAplicadores(): Promise<AplicadorItemPersist[]> {
 export async function migrateLegacyToDexie(ownerUid: string): Promise<void> {
   const key = `migrated:${ownerUid}`;
   if ((await getMeta(key)) === '1') return;
+  if ((await getMeta(`freshBank:${ownerUid}`)) === '1') {
+    await setMeta(key, '1');
+    return;
+  }
 
   const userId = getCachedLoginUid();
   const resolved = resolveOwnerUid(ownerUid);
 
   const cloudCache = await readCloudDataCache(ownerUid);
-  const cadastros = cloudCache?.cadastros?.length
-    ? cloudCache.cadastros
-    : await readLegacyCadastros();
-  const sessoes = cloudCache?.sessoes?.length
-    ? cloudCache.sessoes
-    : await readLegacySessoes();
+  // UUID de nuvem: só cache desse owner — NUNCA o IndexedDB legado compartilhado
+  // (senão um banco novo herda centenas/milhares de cadastros de outro BNC).
+  let cadastros: CadastroItemPersist[] = [];
+  let sessoes: SessaoAplicacaoTaf[] = [];
+  if (isCloudOwnerUid(ownerUid)) {
+    cadastros = cloudCache?.cadastros ?? [];
+    sessoes = cloudCache?.sessoes ?? [];
+  } else if (cloudCache?.cadastros?.length) {
+    cadastros = cloudCache.cadastros;
+    sessoes = cloudCache.sessoes ?? [];
+  } else {
+    cadastros = await readLegacyCadastros();
+    sessoes = await readLegacySessoes();
+  }
 
   for (const cad of cadastros) {
     const record = await toCadastroRecord(cad, resolved, userId, 'CREATE');
@@ -217,6 +229,10 @@ export async function migrateAnonymousDexieToOwner(
 export async function migrateLegacyLocalToOwner(
   targetOwnerUid: string,
 ): Promise<{ cadastros: number; sessoes: number; aplicadores: number }> {
+  // Banco nuvem: não puxar IDB legado global (compartilhado entre contas no aparelho).
+  if (isCloudOwnerUid(targetOwnerUid)) {
+    return { cadastros: 0, sessoes: 0, aplicadores: 0 };
+  }
   const cadastros = await readLegacyCadastros();
   const sessoes = await readLegacySessoes();
   const aplicadores = await readLegacyAplicadores();
@@ -257,12 +273,33 @@ export async function migrateLegacyLocalToOwner(
 
 /**
  * Banco próprio recém-criado: não importa dados de outros owners / legado / anônimo.
- * Marca migração como feita para o migrateLegacyToDexie não puxar IndexedDB compartilhado.
+ * Garante Dexie vazio para este owner e bloqueia migrações posteriores.
  */
 export async function prepareFreshOwnBankLocalSession(targetOwnerUid: string): Promise<void> {
   if (!targetOwnerUid.trim()) return;
   await setMeta(`migrated:${targetOwnerUid}`, '1');
   await setMeta(`freshBank:${targetOwnerUid}`, '1');
+  try {
+    await wipeOwnerData(targetOwnerUid);
+  } catch (error) {
+    console.warn('[auth] wipeOwnerData no banco novo falhou:', error);
+  }
+  try {
+    const { clearCloudDataCache } = await import('../../services/cloudDataCache');
+    await clearCloudDataCache(targetOwnerUid);
+  } catch {
+    // silencioso
+  }
+  try {
+    const { clearCadastrosListCache } = await import('../../services/cadastrosListCache');
+    const { clearSessoesListCache } = await import('../../services/sessoesListCache');
+    const { clearHomeResumoCache } = await import('../../utils/homeResumoIndexedDb');
+    clearCadastrosListCache();
+    clearSessoesListCache();
+    clearHomeResumoCache();
+  } catch {
+    // silencioso
+  }
 }
 
 /** Após login: unifica dados locais (anônimo + legado + UID do membro) na conta do chefe/autorizado. */
@@ -270,8 +307,11 @@ export async function migrateDeviceDataOnLogin(targetOwnerUid: string): Promise<
   if ((await getMeta(`freshBank:${targetOwnerUid}`)) === '1') {
     return;
   }
-  await migrateAnonymousDexieToOwner(targetOwnerUid);
-  await migrateLegacyLocalToOwner(targetOwnerUid);
+  // Conta nuvem: não absorver fila anônima/legado global (evita “1000 cadastros” em banco novo).
+  if (!isCloudOwnerUid(targetOwnerUid)) {
+    await migrateAnonymousDexieToOwner(targetOwnerUid);
+    await migrateLegacyLocalToOwner(targetOwnerUid);
+  }
   const loginUid = getCachedLoginUid();
   // Membro: dados gravados no UID do login → banco do chefe (guard em migrateDexieOwnerToOwner).
   if (loginUid && loginUid !== targetOwnerUid) {

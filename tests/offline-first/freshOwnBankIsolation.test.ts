@@ -29,4 +29,11 @@ describe('isolamento multi-banco', () => {
     const result = await migrateDexieOwnerToOwner(otherBoss, newBoss);
     expect(result).toEqual({ cadastros: 0, sessoes: 0, aplicadores: 0 });
   });
+
+  it('migrateLegacyLocalToOwner não importa IDB legado para UUID de nuvem', async () => {
+    const { migrateLegacyLocalToOwner } = await import('../../src/offline-first/db/migration');
+    const newBoss = '33333333-3333-4333-8333-333333333333';
+    const result = await migrateLegacyLocalToOwner(newBoss);
+    expect(result).toEqual({ cadastros: 0, sessoes: 0, aplicadores: 0 });
+  });
 });

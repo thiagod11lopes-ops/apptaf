@@ -309,14 +309,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [supabaseEnabled]);
 
   const finalizeAuthenticatedSession = useCallback(
-    async (mapped: AppAuthUser, { force = false }: { force?: boolean } = {}): Promise<boolean> => {
+    async (
+      mapped: AppAuthUser,
+      { force = false, freshOwnBank = false }: { force?: boolean; freshOwnBank?: boolean } = {},
+    ): Promise<boolean> => {
       // signIn e onAuthStateChange disparam juntos — todos aguardam a mesma finalização.
       if (finalizeInFlightRef.current) {
         const ok = await finalizeInFlightRef.current;
-        if (!force && finalizedUidRef.current === mapped.uid) return ok;
+        if (!force && finalizedUidRef.current === mapped.uid) {
+          if (freshOwnBank && ok) {
+            const owner = getCachedDataOwnerUid() ?? mapped.uid;
+            try {
+              const { prepareFreshOwnBankLocalSession } = await import(
+                '../offline-first/db/migration'
+              );
+              await prepareFreshOwnBankLocalSession(owner);
+              notifyDataChanged();
+            } catch (err) {
+              console.warn('[auth] freshOwnBank após finalize concorrente falhou:', err);
+            }
+          }
+          return ok;
+        }
         if (!force) return ok;
       }
       if (!force && finalizedUidRef.current === mapped.uid) {
+        // Cadastro de banco novo pode chegar depois do onAuthStateChange —
+        // ainda assim zera o Dexie deste owner antes da UI ler cadastros.
+        if (freshOwnBank) {
+          const owner = getCachedDataOwnerUid() ?? mapped.uid;
+          try {
+            const { prepareFreshOwnBankLocalSession } = await import(
+              '../offline-first/db/migration'
+            );
+            await prepareFreshOwnBankLocalSession(owner);
+            notifyDataChanged();
+          } catch (err) {
+            console.warn('[auth] freshOwnBank tardio falhou:', err);
+          }
+        }
         setCloudAuthUser({ uid: mapped.uid, email: mapped.email });
         syncManager.setAuthAvailable(true);
         const owner = getCachedDataOwnerUid() ?? mapped.uid;
@@ -350,7 +381,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await hydrateAppStorageFromIndexedDb();
           confirmCloudDisplayReady();
           const { hasPendingCreateOwnBank } = await import('../offline-first/auth/databaseTerms');
-          const pendingFreshBank = await hasPendingCreateOwnBank(mapped.email);
+          const pendingFreshBank =
+            freshOwnBank || (await hasPendingCreateOwnBank(mapped.email));
           const session = await resolveLocalSessionAfterLogin(mapped.uid, mapped.email, {
             freshOwnBank: pendingFreshBank,
           });
@@ -673,7 +705,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               createIfMissing: true,
             });
           }
-          const ok = await finalizeAuthenticatedSession(result.user);
+          const ok = await finalizeAuthenticatedSession(result.user, {
+            // Cadastro de banco próprio: sempre Dexie vazio para este UID.
+            freshOwnBank: !isMember,
+          });
           if (!ok) {
             throw new Error('É necessário aceitar os termos para criar um novo banco de dados.');
           }

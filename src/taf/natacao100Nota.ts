@@ -1,5 +1,6 @@
 /**
- * Notas da natação 100 m — Fuzileiros Navais (CGCFN-108 § 5.5.2).
+ * Notas da natação 100 m — Fuzileiros Navais (CGCFN-108 § 5.5.2 Rev. 2).
+ * Feminino: índices mais exigentes que a 1ª Revisão.
  */
 
 import { tempoStringParaSegundos } from '../utils/calcularIdade';
@@ -32,10 +33,10 @@ const M_31_40 = limitesNatacaoPorNota('03:30', '03:10', '02:50', '02:30', '02:10
 const M_41_49 = limitesNatacaoPorNota('03:40', '03:20', '03:00', '02:40', '02:20', '02:00');
 const M_ACIMA_50 = limitesNatacaoPorNota('03:50', '03:30', '03:10', '02:50', '02:30', '02:10');
 
-const F_18_30 = limitesNatacaoPorNota('04:00', '03:40', '03:20', '03:00', '02:40', '02:20');
-const F_31_40 = limitesNatacaoPorNota('04:10', '03:50', '03:30', '03:10', '02:50', '02:30');
-const F_41_49 = limitesNatacaoPorNota('04:20', '04:00', '03:40', '03:20', '03:00', '02:40');
-const F_ACIMA_50 = limitesNatacaoPorNota('04:30', '04:10', '03:50', '03:30', '03:10', '02:50');
+const F_18_30 = limitesNatacaoPorNota('03:40', '03:20', '03:00', '02:40', '02:20', '02:00');
+const F_31_40 = limitesNatacaoPorNota('03:50', '03:30', '03:10', '02:50', '02:30', '02:10');
+const F_41_49 = limitesNatacaoPorNota('04:00', '03:40', '03:20', '03:00', '02:40', '02:20');
+const F_ACIMA_50 = limitesNatacaoPorNota('04:10', '03:50', '03:30', '03:10', '02:50', '02:30');
 
 const FAIXA_TABELA_M: Record<FaixaEtariaNatacao, readonly number[]> = {
   '18-30': M_18_30,

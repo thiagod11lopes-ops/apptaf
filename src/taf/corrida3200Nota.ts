@@ -1,11 +1,12 @@
 /**
- * Notas da corrida 3200 m — Fuzileiros Navais (CGCFN-108 § 5.5.2).
+ * Notas da corrida 3200 m — Fuzileiros Navais (CGCFN-108 § 5.5.2 Rev. 2).
+ * Faixa ≥50 unificada (`50+`).
  */
 
 import { tempoStringParaMsProva } from '../utils/calcularIdade';
 import { msParaSegundosProvaInteiros } from '../utils/formatRaceTime';
 import { idadeFromDataNascimento } from '../utils/idadeFromDataNascimento';
-import { faixaEtariaFn, type FaixaEtariaFn } from './fnFaixaEtaria';
+import { faixaEtariaFnUnificada, type FaixaEtariaFnUnificada } from './fnFaixaEtaria';
 
 const NOTAS_DESC = [100, 90, 80, 70, 60, 50] as const;
 
@@ -30,35 +31,31 @@ const M_26_33 = limitesCorridaPorNota('19:00', '17:52', '17:04', '16:00', '14:56
 const M_34_39 = limitesCorridaPorNota('19:30', '18:56', '18:08', '17:04', '16:00', '14:40');
 const M_40_45 = limitesCorridaPorNota('20:48', '20:00', '18:24', '17:20', '16:16', '14:56');
 const M_46_49 = limitesCorridaPorNota('22:24', '21:36', '19:44', '18:40', '17:36', '16:16');
-const M_50_54 = limitesCorridaPorNota('22:56', '22:08', '20:16', '19:12', '18:08', '16:48');
-const M_55_60 = limitesCorridaPorNota('23:28', '21:40', '20:48', '19:44', '18:40', '17:20');
+const M_ACIMA_50 = limitesCorridaPorNota('22:56', '22:08', '20:16', '19:12', '18:08', '16:48');
 
 const F_18_25 = limitesCorridaPorNota('20:30', '17:36', '17:04', '16:32', '16:00', '15:12');
 const F_26_33 = limitesCorridaPorNota('21:00', '19:12', '18:40', '17:52', '17:04', '16:00');
 const F_34_39 = limitesCorridaPorNota('21:30', '20:16', '19:44', '18:56', '18:08', '17:04');
 const F_40_45 = limitesCorridaPorNota('23:20', '22:24', '21:36', '20:32', '19:28', '18:24');
 const F_46_49 = limitesCorridaPorNota('24:32', '23:44', '22:56', '21:52', '20:48', '19:44');
-const F_50_54 = limitesCorridaPorNota('26:40', '25:52', '24:32', '23:12', '21:52', '20:32');
-const F_55_60 = limitesCorridaPorNota('27:28', '26:24', '25:04', '23:44', '22:24', '21:04');
+const F_ACIMA_50 = limitesCorridaPorNota('26:40', '25:52', '24:32', '23:12', '21:52', '20:32');
 
-const FAIXA_TABELA_M: Record<FaixaEtariaFn, readonly number[]> = {
+const FAIXA_TABELA_M: Record<FaixaEtariaFnUnificada, readonly number[]> = {
   '18-25': M_18_25,
   '26-33': M_26_33,
   '34-39': M_34_39,
   '40-45': M_40_45,
   '46-49': M_46_49,
-  '50-54': M_50_54,
-  '55-60': M_55_60,
+  '50+': M_ACIMA_50,
 };
 
-const FAIXA_TABELA_F: Record<FaixaEtariaFn, readonly number[]> = {
+const FAIXA_TABELA_F: Record<FaixaEtariaFnUnificada, readonly number[]> = {
   '18-25': F_18_25,
   '26-33': F_26_33,
   '34-39': F_34_39,
   '40-45': F_40_45,
   '46-49': F_46_49,
-  '50-54': F_50_54,
-  '55-60': F_55_60,
+  '50+': F_ACIMA_50,
 };
 
 export type NotaCorrida3200Result =
@@ -71,7 +68,7 @@ export function notaCorrida3200(
   idadeAnos: number,
   sexo?: 'M' | 'F',
 ): NotaCorrida3200Result {
-  const faixa = faixaEtariaFn(idadeAnos);
+  const faixa = faixaEtariaFnUnificada(idadeAnos);
   if (!faixa) return { kind: 'fora_tabela' };
 
   const sec = msParaSegundosProvaInteiros(tempoMs);
@@ -123,7 +120,7 @@ export function tempoMaximoNota50Corrida3200(
   idadeAnos: number,
   sexo?: 'M' | 'F',
 ): string | null {
-  const faixa = faixaEtariaFn(idadeAnos);
+  const faixa = faixaEtariaFnUnificada(idadeAnos);
   if (!faixa) return null;
   const tabela = sexo === 'F' ? FAIXA_TABELA_F : FAIXA_TABELA_M;
   const limites = tabela[faixa];

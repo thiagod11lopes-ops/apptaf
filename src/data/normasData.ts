@@ -1,13 +1,14 @@
 /**
  * Conteúdo de consulta da tela Normas.
  *
- * Etapa 0 (CGCFN-108 2ª Revisão): metadados apontam para a Rev. 2, mas as tabelas
- * abaixo permanecem iguais ao motor de notas baseline (ano-base 2026 no app).
+ * Etapa 1 (CGCFN-108 2ª Revisão): índices CFN §5.5.2 atualizados no motor
+ * (flexão barra/solo, natação 100 F, corrida 3200 com faixa ≥50).
+ * Armada / Anexo P / natação 450 m / prancha Armada → etapas 2+.
  * Não alterar índices aqui sem atualizar `src/taf/*Nota.ts` na mesma entrega.
  */
 export const CGCFN_108_NORM_CONTENT = `
 5.5. PONTUAÇÃO DOS ÍNDICES DE AVALIAÇÃO FÍSICA
-Obs: CGCFN-108 2ª Revisão (2026). Tabelas = baseline do app (ano-base 2026). Mudanças Rev. 2 (Anexo P 2027-2031, natação 450 m, prancha Armada, índices CFN) entram nas etapas 1–5.
+Obs: CGCFN-108 2ª Revisão (2026). CFN §5.5.2 alinhado à Rev. 2 no motor. Armada/Anexo P (2027–2031), natação 450 m e prancha Armada entram nas etapas 2+.
 5.5.1. Militares, exceto Fuzileiros Navais
 a) Natação (50 m):
 I) Masculino
@@ -98,10 +99,10 @@ Tabela com índices de acordo com idade e pontuação
 correspondente:
 PONTOS
 IDADE 50 60 70 80 90 100
-18 a 30 04:00 03:40 03:20 03:00 02:40 02:20
-31 a 40 04:10 03:50 03:30 03:10 02:50 02:30
-41 a 49 04:20 04:00 03:40 03:20 03:00 02:40
->50 04:30 04:10 03:50 03:30 03:10 02:50
+18 a 30 03:40 03:20 03:00 02:40 02:20 02:00
+31 a 40 03:50 03:30 03:10 02:50 02:30 02:10
+41 a 49 04:00 03:40 03:20 03:00 02:40 02:20
+>50 04:10 03:50 03:30 03:10 02:50 02:30
 b) Permanência dentro da água - 50 pontos para o tempo de 10 min de
 permanência, flutuando na posição vertical, com a cabeça fora da água por meios próprios.
 c) Corrida 3200 m
@@ -113,13 +114,12 @@ IDADE 50 60 70 80 90 100
 18 a 25 18:30 17:20 16:32 15:28 14:24 13:04
 26 a 33 19:00 17:52 17:04 16:00 14:56 13:36
 34 a 39 19:30 18:56 18:08 17:04 16:00 14:40
-OSTENSIVO - 5-10 - BASELINE APP 2026
+OSTENSIVO - 5-12 - REV. 2
 OSTENSIVO CGCFN-108
 40 a 45 20:48 20:00 18:24 17:20 16:16 14:56
 46 a 49 22:24 21:36 19:44 18:40 17:36 16:16
-50 a 54 22:56 22:08 20:16 19:12 18:08 16:48
-55 a 60 23:28 21:40 20:48 19:44 18:40 17:20
-II) Feminina
+>50 22:56 22:08 20:16 19:12 18:08 16:48
+II) Feminino
 Tabela com índices de acordo com idade e pontuação
 correspondente:
 PONTOS
@@ -129,21 +129,19 @@ IDADE 50 60 70 80 90 100
 34 a 39 21:30 20:16 19:44 18:56 18:08 17:04
 40 a 45 23:20 22:24 21:36 20:32 19:28 18:24
 46 a 49 24:32 23:44 22:56 21:52 20:48 19:44
-50 a 54 26:40 25:52 24:32 23:12 21:52 20:32
-55 a 60 27:28 26:24 25:04 23:44 22:24 21:04
+>50 26:40 25:52 24:32 23:12 21:52 20:32
 d) Flexão na barra (Masculino)
 Tabela com número mínimo de repetições e pontuação
 correspondente:
 PONTOS
 IDADE 50 60 70 80 90 100
-18 a 25 7 8 9/10 11/12 13/14 15
-26 a 33 6 7 8 9/10 11/12 13
-34 a 39 5 6 7 8 9/10 11
-40 a 45 4 5 6 7 8/9 10
-46 a 49 3 4 5 6 7 8
-50 a 54 2 3 4 5 6 7
-55 a 60 1 2 3 4 5 6
-OSTENSIVO - 5-11 - BASELINE APP 2026
+18 a 25 6 7 8 9/10 11/12 13
+26 a 33 5 6 7 8 9/10 11
+34 a 39 4 5 6 7 8/9 10
+40 a 45 3 4 5 6 7 8
+46 a 49 2 3 4 5 6 7
+>50 1 2 3 4 5 6
+OSTENSIVO - 5-13 - REV. 2
 OSTENSIVO CGCFN-108
 e) Flexão de braços no solo (para mulheres e para os impossibilitados de
 realizar a flexão na barra, por motivo de saúde).
@@ -157,8 +155,7 @@ IDADE 50 60 70 80 90 100
 34 a 39 20 24 28 32 36 40
 40 a 45 16 20 24 28 32 36
 46 a 49 12 16 20 24 28 32
-50 a 54 8 12 16 20 24 28
-55 a 60 4 8 12 16 20 24
+>50 8 12 16 20 24 28
 II) Feminina
 Tabela com número mínimo de repetições e pontuação
 correspondente:
@@ -169,10 +166,9 @@ IDADE 50 60 70 80 90 100
 34 a 39 15 18 21 24 27 30
 40 a 45 12 15 18 21 24 27
 46 a 49 9 12 15 18 21 24
-50 a 54 6 9 12 15 18 21
-55 a 60 3 6 9 12 15 18
+>50 6 9 12 15 18 21
 f) Abdominal - para a execução do teste de abdominal, deverá ser observado
-o inciso 5.3.6.
+o inciso 5.3.7 (somente para o TAF ano-base 2026).
 I) Masculino
 Abdominal remador: tabela com número mínimo de repetições e
 pontuação correspondente:

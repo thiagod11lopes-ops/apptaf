@@ -267,13 +267,11 @@ export function NormsContentDisplay({ normContent }: Props) {
 
         <Text style={[ts.caption, { color: theme.textMuted, marginTop: 8, lineHeight: 18 }]}>
 
-          {rotuloAnoBaseVigenteNoApp()}. As tabelas abaixo espelham o motor de notas atual
+          {rotuloAnoBaseVigenteNoApp()}. Índices CFN (§5.5.2) já seguem a 2ª Revisão.
 
-          (baseline). A convergência completa com a 2ª Revisão (Anexo P, natação 450 m,
+          Pendente nas próximas etapas: Anexo P Armada (2027–2031), natação 450 m e
 
-          prancha Armada etc.) ocorrerá nas próximas etapas — sem alterar notas já
-
-          calculadas nesta etapa.
+          prancha isométrica para Armada.
 
         </Text>
 

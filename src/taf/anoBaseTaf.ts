@@ -1,10 +1,10 @@
 /**
  * Ano-base do TAF-a e baseline do motor de notas.
  *
- * Etapa 0 da migração CGCFN-108 2ª Revisão (2026):
- * - persiste `anoBaseTaf` em sessão / pré-cadastro / cadastro;
- * - default = 2026 (comportamento atual do motor);
- * - ainda NÃO seleciona tabelas por ano (isso começa na etapa 2).
+ * Migração CGCFN-108 2ª Revisão (2026):
+ * - Etapa 0: persiste `anoBaseTaf` (default 2026).
+ * - Etapa 1: índices CFN §5.5.2 alinhados à Rev. 2 (flexões, natação 100 F, corrida 3200).
+ * - Ainda NÃO seleciona tabelas Armada por ano (Anexo P → etapa 2).
  */
 
 /** Ano-base vigente no app até as etapas 1–5 concluírem a convergência Rev. 2. */

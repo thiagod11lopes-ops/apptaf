@@ -76,8 +76,6 @@ import {
 import { getActiveTeamKey } from '../services/supabase/e2eCrypto';
 import { fetchTeamE2eMeta } from '../services/supabase/teamE2eCloud';
 import { ensureDatabaseBankCode } from '../services/supabase/databaseRegistryCloud';
-import { isCloudLinkEnabled } from '../offline-first/sync/cloudLinkPreference';
-
 type AuthContextType = {
   user: AppAuthUser | null;
   isAuthenticated: boolean;
@@ -351,7 +349,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setIsSessionLoading(true);
           await hydrateAppStorageFromIndexedDb();
           confirmCloudDisplayReady();
-          const session = await resolveLocalSessionAfterLogin(mapped.uid, mapped.email);
+          const { hasPendingCreateOwnBank } = await import('../offline-first/auth/databaseTerms');
+          const pendingFreshBank = await hasPendingCreateOwnBank(mapped.email);
+          const session = await resolveLocalSessionAfterLogin(mapped.uid, mapped.email, {
+            freshOwnBank: pendingFreshBank,
+          });
           // Senha de login já pode ter desbloqueado a DEK — não competir com timeout curto.
           if (!getActiveTeamKey()) {
             await Promise.race([
@@ -377,9 +379,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (supabaseEnabled) {
             await syncManager.bindSession(session.dataOwnerUid);
             syncManager.setAuthAvailable(true);
-            // Espelho/registry da nuvem: só com chave ligada (etapa 17).
             notifyDataChanged();
-            if (isCloudLinkEnabled()) {
+            // Numeração BNC mesmo com nuvem desligada (fallback local BNC001…).
+            if (!session.isAuthorizedMember) {
               void ensureDatabaseBankCode(session.dataOwnerUid).catch((err) => {
                 console.warn('[auth] ensureDatabaseBankCode falhou:', err);
               });

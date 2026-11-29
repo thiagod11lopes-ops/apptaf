@@ -181,13 +181,15 @@ function resolveDisplayOwnerUid(ownerUid: string | null): string {
 /** Lista cadastros para exibição — owners da sessão atual (sem varrer o Dexie inteiro). */
 export async function listCadastrosForDisplay(ownerUid: string | null): Promise<CadastroRecord[]> {
   const { readAppMetaCache } = await import('./appMeta');
+  const { isCloudOwnerUid } = await import('../../utils/cloudOwnerUid');
   const primary = resolveDisplayOwnerUid(ownerUid);
   const persisted = readAppMetaCache('session:dataOwnerUid');
   const cachedOwner = getCachedDataOwnerUid();
   const loginUid = getCachedLoginUid();
-  // Etapa 9: não chamar listOwnerUidsInTable (único-scan + N queries por owner legado).
-  // Mesma política dos aplicadores: só banco da sessão / chefe / anônimo.
-  const sources = uniqueOwnerSources(primary, ANONYMOUS_OWNER, persisted, cachedOwner, loginUid);
+  // Banco nuvem (UUID): só o owner da sessão — não misturar anônimo/outro BNC do aparelho.
+  const sources = isCloudOwnerUid(primary)
+    ? uniqueOwnerSources(primary)
+    : uniqueOwnerSources(primary, ANONYMOUS_OWNER, persisted, cachedOwner, loginUid);
   const batches = await Promise.all(sources.map((uid) => listCadastros(uid)));
   const mergeTarget = primary !== ANONYMOUS_OWNER ? primary : (persisted ?? cachedOwner ?? primary);
   const merged = mergeRecordsById(mergeTarget, batches);
@@ -197,12 +199,14 @@ export async function listCadastrosForDisplay(ownerUid: string | null): Promise<
 /** Lista sessões para exibição — owners da sessão atual (sem varrer o Dexie inteiro). */
 export async function listSessoesForDisplay(ownerUid: string | null): Promise<SessaoRecord[]> {
   const { readAppMetaCache } = await import('./appMeta');
+  const { isCloudOwnerUid } = await import('../../utils/cloudOwnerUid');
   const primary = resolveDisplayOwnerUid(ownerUid);
   const persisted = readAppMetaCache('session:dataOwnerUid');
   const cachedOwner = getCachedDataOwnerUid();
   const loginUid = getCachedLoginUid();
-  // Etapa 10: mesma política dos cadastros — sem listOwnerUidsInTable.
-  const sources = uniqueOwnerSources(primary, ANONYMOUS_OWNER, persisted, cachedOwner, loginUid);
+  const sources = isCloudOwnerUid(primary)
+    ? uniqueOwnerSources(primary)
+    : uniqueOwnerSources(primary, ANONYMOUS_OWNER, persisted, cachedOwner, loginUid);
   const batches = await Promise.all(sources.map((uid) => listSessoes(uid)));
   const mergeTarget = primary !== ANONYMOUS_OWNER ? primary : (persisted ?? cachedOwner ?? primary);
   return mergeRecordsById(mergeTarget, batches).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
@@ -247,7 +251,10 @@ export async function listAplicadoresForDisplay(ownerUid: string | null): Promis
     }
   }
 
-  const sources = uniqueOwnerSources(primary, ANONYMOUS_OWNER, persisted, loginUid);
+  const { isCloudOwnerUid } = await import('../../utils/cloudOwnerUid');
+  const sources = isCloudOwnerUid(primary)
+    ? uniqueOwnerSources(primary)
+    : uniqueOwnerSources(primary, ANONYMOUS_OWNER, persisted, loginUid);
   const batches = await Promise.all(sources.map((uid) => listAplicadores(uid)));
   const mergeTarget = primary !== ANONYMOUS_OWNER ? primary : (persisted ?? primary);
   const merged = mergeRecordsById(mergeTarget, batches);
@@ -364,11 +371,14 @@ export async function listDeletedSessoesForDisplay(
   const db = getTafDatabase();
   if (!db) return [];
   const { readAppMetaCache } = await import('./appMeta');
+  const { isCloudOwnerUid } = await import('../../utils/cloudOwnerUid');
   const primary = resolveDisplayOwnerUid(ownerUid);
   const persisted = readAppMetaCache('session:dataOwnerUid');
   const cachedOwner = getCachedDataOwnerUid();
   const loginUid = getCachedLoginUid();
-  const sources = uniqueOwnerSources(primary, ANONYMOUS_OWNER, persisted, cachedOwner, loginUid);
+  const sources = isCloudOwnerUid(primary)
+    ? uniqueOwnerSources(primary)
+    : uniqueOwnerSources(primary, ANONYMOUS_OWNER, persisted, cachedOwner, loginUid);
 
   const batches = await Promise.all(
     sources.map(async (uid) => {

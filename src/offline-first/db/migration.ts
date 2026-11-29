@@ -170,6 +170,14 @@ export async function migrateDexieOwnerToOwner(
   if (!fromOwnerUid.trim() || fromOwnerUid === targetOwnerUid) {
     return { cadastros: 0, sessoes: 0, aplicadores: 0 };
   }
+  // Multi-banco: não misturar dois UUIDs de nuvem, exceto membro → chefe da sessão.
+  if (isCloudOwnerUid(fromOwnerUid) && isCloudOwnerUid(targetOwnerUid)) {
+    const loginUid = getCachedLoginUid();
+    const memberToBoss = Boolean(loginUid && loginUid === fromOwnerUid && loginUid !== targetOwnerUid);
+    if (!memberToBoss) {
+      return { cadastros: 0, sessoes: 0, aplicadores: 0 };
+    }
+  }
   if (!getTafDatabase()) return { cadastros: 0, sessoes: 0, aplicadores: 0 };
 
   const userId = getCachedLoginUid();
@@ -247,11 +255,25 @@ export async function migrateLegacyLocalToOwner(
   return { cadastros: cadastros.length, sessoes: sessoes.length, aplicadores: aplicadores.length };
 }
 
+/**
+ * Banco próprio recém-criado: não importa dados de outros owners / legado / anônimo.
+ * Marca migração como feita para o migrateLegacyToDexie não puxar IndexedDB compartilhado.
+ */
+export async function prepareFreshOwnBankLocalSession(targetOwnerUid: string): Promise<void> {
+  if (!targetOwnerUid.trim()) return;
+  await setMeta(`migrated:${targetOwnerUid}`, '1');
+  await setMeta(`freshBank:${targetOwnerUid}`, '1');
+}
+
 /** Após login: unifica dados locais (anônimo + legado + UID do membro) na conta do chefe/autorizado. */
 export async function migrateDeviceDataOnLogin(targetOwnerUid: string): Promise<void> {
+  if ((await getMeta(`freshBank:${targetOwnerUid}`)) === '1') {
+    return;
+  }
   await migrateAnonymousDexieToOwner(targetOwnerUid);
   await migrateLegacyLocalToOwner(targetOwnerUid);
   const loginUid = getCachedLoginUid();
+  // Membro: dados gravados no UID do login → banco do chefe (guard em migrateDexieOwnerToOwner).
   if (loginUid && loginUid !== targetOwnerUid) {
     await migrateDexieOwnerToOwner(loginUid, targetOwnerUid);
   }
@@ -294,6 +316,7 @@ export async function migrateLegacyFirebaseOwnersToCloudUid(
  */
 export async function reconcileOrphanOwnersToSession(targetOwnerUid: string): Promise<number> {
   if (!isCloudOwnerUid(targetOwnerUid)) return 0;
+  if ((await getMeta(`freshBank:${targetOwnerUid}`)) === '1') return 0;
   const db = getTafDatabase();
   if (!db) return 0;
 
@@ -325,6 +348,8 @@ export async function reconcileOrphanOwnersToSession(targetOwnerUid: string): Pr
   let moved = 0;
   for (const owner of owners) {
     if (owner === targetOwnerUid) continue;
+    // Não absorver outro banco (UUID nuvem) — só anônimo / Firebase legado.
+    if (isCloudOwnerUid(owner)) continue;
     const result = await migrateDexieOwnerToOwner(owner, targetOwnerUid);
     moved += result.cadastros + result.sessoes + result.aplicadores;
   }

@@ -201,8 +201,8 @@ export default function HomeScreen() {
         return;
       }
       if (!cancelled) setBankCode(readCachedDatabaseBankCode(owner));
-      // Etapa 17: hydrate do registry na nuvem só com chave ligada.
-      if (isAuthenticated && cloudLinkOn) {
+      // Sempre resolve BNC numerado (nuvem ou alocação local).
+      if (isAuthenticated) {
         const code = await ensureDatabaseBankCode(owner);
         if (!cancelled) setBankCode(code);
       }

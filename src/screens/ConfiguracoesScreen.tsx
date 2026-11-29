@@ -112,8 +112,8 @@ export default function ConfiguracoesScreen() {
       const owner = dataOwnerUid ?? getCachedDataOwnerUid();
       if (!owner) return;
       if (!cancelled) setBankCode(readCachedDatabaseBankCode(owner));
-      // Etapa 17: registry na nuvem só com chave ligada.
-      if (isAuthenticated && cloudLinkOn) {
+      // Sempre resolve BNC (nuvem se ligada; senão aloca/cache local BNC001…).
+      if (isAuthenticated) {
         const code = await ensureDatabaseBankCode(owner);
         if (!cancelled) setBankCode(code);
       }

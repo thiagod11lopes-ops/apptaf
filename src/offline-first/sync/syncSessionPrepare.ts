@@ -3,15 +3,27 @@ import {
   registerAuthorizedMemberLogin,
 } from './firebase/FirebaseGateway';
 import { setAuthUidState } from '../../services/firebase/authUid';
-import { migrateDeviceDataOnLogin, migrateLegacyToDexie } from '../db/migration';
+import {
+  migrateDeviceDataOnLogin,
+  migrateLegacyToDexie,
+  prepareFreshOwnBankLocalSession,
+} from '../db/migration';
 import { migratePreCadastrosFromAppMeta } from '../db/preCadastroLocalDb';
 import { applyTeamWipeIfNeeded } from './syncTeamWipe';
 import { pullAuthorizedEmailsToLocal } from './syncAuthorizedEmails';
 import { isCloudOwnerUid } from '../../utils/cloudOwnerUid';
+import { hasPendingCreateOwnBank } from '../auth/databaseTerms';
 
 export type SyncSessionInfo = {
   dataOwnerUid: string;
   isAuthorizedMember: boolean;
+  /** True quando este login conclui "Cadastrar novo banco" (local deve nascer vazio). */
+  freshOwnBank: boolean;
+};
+
+export type ResolveLocalSessionOptions = {
+  /** Força sessão de banco novo vazio (cadastro / termos de criação). */
+  freshOwnBank?: boolean;
 };
 
 /**
@@ -21,12 +33,18 @@ export type SyncSessionInfo = {
 export async function resolveLocalSessionAfterLogin(
   loginUid: string,
   email: string | null | undefined,
+  options?: ResolveLocalSessionOptions,
 ): Promise<SyncSessionInfo> {
   const access = await resolveMemberAccess(loginUid, email);
   const dataOwnerUid =
     isCloudOwnerUid(access.dataOwnerUid) ? access.dataOwnerUid : loginUid;
   const isAuthorizedMember =
     access.isAuthorizedMember && isCloudOwnerUid(dataOwnerUid) && dataOwnerUid !== loginUid;
+
+  const pendingFresh =
+    !isAuthorizedMember &&
+    (options?.freshOwnBank === true || (await hasPendingCreateOwnBank(email)));
+  const freshOwnBank = pendingFresh && dataOwnerUid === loginUid;
 
   if (isAuthorizedMember && email?.trim()) {
     const registered = await registerAuthorizedMemberLogin(dataOwnerUid, email, loginUid);
@@ -35,9 +53,14 @@ export async function resolveLocalSessionAfterLogin(
     }
   }
   try {
-    await migrateDeviceDataOnLogin(dataOwnerUid);
-    await migrateLegacyToDexie(dataOwnerUid);
-    await migratePreCadastrosFromAppMeta(dataOwnerUid);
+    if (freshOwnBank) {
+      // Novo banco: zero import de cadastros/sessões/aplicadores de outros owners.
+      await prepareFreshOwnBankLocalSession(dataOwnerUid);
+    } else {
+      await migrateDeviceDataOnLogin(dataOwnerUid);
+      await migrateLegacyToDexie(dataOwnerUid);
+      await migratePreCadastrosFromAppMeta(dataOwnerUid);
+    }
   } catch (error) {
     console.warn('[auth] migrateDeviceDataOnLogin falhou:', error);
   }
@@ -50,7 +73,7 @@ export async function resolveLocalSessionAfterLogin(
     console.warn('[auth] applyTeamWipeIfNeeded no login falhou:', error);
   }
 
-  return { dataOwnerUid, isAuthorizedMember };
+  return { dataOwnerUid, isAuthorizedMember, freshOwnBank };
 }
 
 /** Prepara sessão de sync: permissões, migrações, wipe remoto, e-mails autorizados. */

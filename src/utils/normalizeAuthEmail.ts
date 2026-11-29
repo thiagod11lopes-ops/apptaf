@@ -3,27 +3,22 @@ export function normalizeAuthEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/** Domínio institucional aceito no login / cadastro / recuperação. */
-export const ALLOWED_AUTH_EMAIL_DOMAIN = 'marinha.mil.br';
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function isValidAuthEmail(email: string): boolean {
   return EMAIL_RE.test(normalizeAuthEmail(email));
 }
 
-/** E-mail válido e no domínio @marinha.mil.br. */
+/** Qualquer e-mail com formato válido (sem restrição de domínio). */
 export function isAllowedAuthEmail(email: string): boolean {
-  const normalized = normalizeAuthEmail(email);
-  if (!isValidAuthEmail(normalized)) return false;
-  return normalized.endsWith(`@${ALLOWED_AUTH_EMAIL_DOMAIN}`);
+  return isValidAuthEmail(email);
 }
 
 export function authEmailDomainErrorMessage(): string {
-  return `Use um e-mail @${ALLOWED_AUTH_EMAIL_DOMAIN}.`;
+  return 'Informe um e-mail válido.';
 }
 
-/** Lança se o e-mail não for do domínio permitido. */
+/** Lança se o e-mail não tiver formato válido. */
 export function assertAllowedAuthEmail(email: string): string {
   const normalized = normalizeAuthEmail(email);
   if (!isAllowedAuthEmail(normalized)) {

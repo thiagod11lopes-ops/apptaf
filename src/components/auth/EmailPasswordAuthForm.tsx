@@ -511,8 +511,8 @@ export function EmailPasswordAuthForm({
 
       {mode === 'register' ? (
         <Text style={[ts.caption, { color: theme.textMuted, lineHeight: 18, marginTop: 4 }]}>
-          Use um e-mail @marinha.mil.br que ainda não seja membro de outro banco. Você será o dono
-          (chefe) deste banco — o código BNC é gerado automaticamente.
+          Use um e-mail que ainda não seja membro de outro banco. Você será o dono (chefe) deste
+          banco — o código BNC é gerado automaticamente.
         </Text>
       ) : null}
 

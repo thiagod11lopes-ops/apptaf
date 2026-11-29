@@ -176,7 +176,7 @@ export function SistemaAcessoBloqueadoModal({
             </PressableScale>
 
             <Text style={[styles.footerHint, { color: 'rgba(255,255,255,0.72)' }]}>
-              Conta · e-mail institucional @marinha.mil.br
+              Conta · e-mail e senha
             </Text>
           </LinearGradient>
         </Animated.View>

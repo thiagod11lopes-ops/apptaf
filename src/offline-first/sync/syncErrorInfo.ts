@@ -159,7 +159,7 @@ export function parseSyncError(raw?: string | null): SyncErrorDetail {
       'auth_required',
       'Login necessário',
       SYNC_AUTH_REQUIRED_MESSAGE,
-      'Abra Conta e entre com e-mail e senha (@marinha.mil.br).',
+      'Abra Conta e entre com e-mail e senha.',
     );
   }
 
@@ -213,7 +213,7 @@ export function parseSyncError(raw?: string | null): SyncErrorDetail {
       'permission_denied',
       'Permissão na nuvem',
       message,
-      'Confirme que entrou com @marinha.mil.br e que o schema/policies do Supabase foram aplicados.',
+      'Confirme que entrou com e-mail e senha e que o schema/policies do Supabase foram aplicados.',
     );
   }
 

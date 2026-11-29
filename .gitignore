@@ -45,3 +45,5 @@ yarn-error.*
 
 # agendamento.html local com credenciais (gerado pelo CI em produção)
 public/agendamento.local.html
+.vercel
+.env*

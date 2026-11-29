@@ -27,7 +27,7 @@ No SQL Editor, execute também `supabase/fix_fatores_risco.sql` (tabela `fatores
 2. Em **Authentication → URL Configuration**, adicione a URL do app (ex.: `https://seu-usuario.github.io/apptaf`) em:
    - Site URL
    - Redirect URLs (necessário para confirmação de e-mail e recuperação de senha)
-3. O app aceita **somente** e-mails `@marinha.mil.br` (login, cadastro e recuperação).
+3. O app aceita **qualquer e-mail válido** (login, cadastro e recuperação).
 
 Não é necessário configurar Google OAuth.
 

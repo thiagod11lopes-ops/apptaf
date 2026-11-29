@@ -20,6 +20,7 @@ import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { EmailPasswordAuthForm } from '../components/auth/EmailPasswordAuthForm';
 import { AlterarSenhaContaForm } from '../components/auth/AlterarSenhaContaForm';
+import { ExcluirContaBancoBlock } from '../components/auth/ExcluirContaBancoBlock';
 import { AlterarSenhaAplicadorModal } from '../components/aplicador/AlterarSenhaAplicadorModal';
 import { consumeLastRedirectAuthError } from '../services/firebase/googleAuth';
 import { PREMIUM } from '../theme/premium';
@@ -210,6 +211,8 @@ export default function LoginScreen() {
             </View>
           )}
         </Card>
+
+        <ExcluirContaBancoBlock />
 
         {isAuthenticated && isAuthorizedMember && !passwordRecoveryPending ? (
           <Card elevated style={styles.senhaCard}>

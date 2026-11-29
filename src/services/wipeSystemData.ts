@@ -172,6 +172,26 @@ export async function wipeSystemData(options: WipeSystemDataOptions): Promise<Wi
       syncEngine.bindOwner(uid);
       await yieldToUi();
 
+      // Antes do wipe principal: soft-delete do lookup de agendamento.
+      // Sem isso a Home reimporta cadastros via syncMilitarLookupComCadastros.
+      step += 1;
+      reportProgress(onProgress, startTime, step, totalSteps, {
+        phase: 'cloud_wiping',
+        label: 'Excluindo lookup de agendamento…',
+        cloudConnected: true,
+        cloudEnabled: true,
+      });
+      try {
+        const { wipeMilitarLookupAdmin } = await import('./agendamentoMilitarLookup');
+        await wipeMilitarLookupAdmin();
+      } catch (lookupErr) {
+        console.warn(
+          '[wipe] lookup agendamento:',
+          lookupErr instanceof Error ? lookupErr.message : lookupErr,
+        );
+      }
+      await yieldToUi();
+
       step += 1;
       reportProgress(onProgress, startTime, step, totalSteps, {
         phase: 'cloud_wiping',
@@ -226,6 +246,15 @@ export async function wipeSystemData(options: WipeSystemDataOptions): Promise<Wi
       cloudEnabled: canWipeCloud,
     });
     await clearLocalCadastros();
+    // Sem nuvem no wipe: ainda tenta limpar lookup se houver sessão (evita reimport na Home).
+    if (!canWipeCloud && uid) {
+      try {
+        const { wipeMilitarLookupAdmin } = await import('./agendamentoMilitarLookup');
+        await wipeMilitarLookupAdmin();
+      } catch {
+        /* offline / sem sessão */
+      }
+    }
     await yieldToUi();
 
     step += 1;

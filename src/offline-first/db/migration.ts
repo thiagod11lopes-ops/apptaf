@@ -271,6 +271,20 @@ export async function migrateLegacyLocalToOwner(
   return { cadastros: cadastros.length, sessoes: sessoes.length, aplicadores: aplicadores.length };
 }
 
+/** Após wipe / banco novo: bloqueia migração legado e reimport do lookup de agendamento. */
+export async function isFreshBank(ownerUid: string | null | undefined): Promise<boolean> {
+  const uid = (ownerUid ?? '').trim();
+  if (!uid) return false;
+  return (await getMeta(`freshBank:${uid}`)) === '1';
+}
+
+/** Libera importações normais quando o usuário volta a cadastrar de propósito. */
+export async function clearFreshBankFlag(ownerUid: string | null | undefined): Promise<void> {
+  const uid = (ownerUid ?? '').trim();
+  if (!uid) return;
+  await setMeta(`freshBank:${uid}`, '0');
+}
+
 /**
  * Banco próprio recém-criado: não importa dados de outros owners / legado / anônimo.
  * Garante Dexie vazio para este owner e bloqueia migrações posteriores.

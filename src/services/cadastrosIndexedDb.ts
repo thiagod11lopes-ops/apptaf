@@ -214,12 +214,25 @@ function publicarLookupAgendamento(item: CadastroItemPersist): void {
     .catch(() => undefined);
 }
 
+/** Cadastro criado pelo usuário (não reimport do lookup) libera o bloqueio pós-wipe. */
+function maybeClearFreshBankAfterUserCadastro(items: CadastroItemPersist[]): void {
+  const hasUserCadastro = items.some((item) => !String(item.id || '').startsWith('agendamento_'));
+  if (!hasUserCadastro) return;
+  void import('../offline-first/db/migration')
+    .then(async ({ clearFreshBankFlag }) => {
+      const { getCachedDataOwnerUid } = await import('./firebase/authUid');
+      await clearFreshBankFlag(getCachedDataOwnerUid());
+    })
+    .catch(() => undefined);
+}
+
 export async function addCadastro(item: CadastroItemPersist): Promise<void> {
   if (useOfflineFirstDb()) {
     const uid = await resolveStorageOwnerUid();
     await dataStore.upsertCadastro(item, uid);
     invalidateCadastrosListCache();
     publicarLookupAgendamento(item);
+    maybeClearFreshBankAfterUserCadastro([item]);
     return;
   }
   const uid = await waitForAuthenticatedUid();
@@ -249,6 +262,7 @@ export async function addCadastro(item: CadastroItemPersist): Promise<void> {
   }
   invalidateCadastrosListCache();
   publicarLookupAgendamento(item);
+  maybeClearFreshBankAfterUserCadastro([item]);
 }
 
 export async function addCadastrosEmLote(items: CadastroItemPersist[]): Promise<void> {
@@ -258,6 +272,7 @@ export async function addCadastrosEmLote(items: CadastroItemPersist[]): Promise<
     await dataStore.upsertCadastrosBatch(items, uid);
     invalidateCadastrosListCache();
     for (const item of items) publicarLookupAgendamento(item);
+    maybeClearFreshBankAfterUserCadastro(items);
     return;
   }
   const uid = await waitForAuthenticatedUid();
@@ -265,6 +280,7 @@ export async function addCadastrosEmLote(items: CadastroItemPersist[]): Promise<
     await upsertCadastrosLoteOffline(uid, items);
     invalidateCadastrosListCache();
     for (const item of items) publicarLookupAgendamento(item);
+    maybeClearFreshBankAfterUserCadastro(items);
     return;
   }
   try {
@@ -283,6 +299,7 @@ export async function addCadastrosEmLote(items: CadastroItemPersist[]): Promise<
   }
   invalidateCadastrosListCache();
   for (const item of items) publicarLookupAgendamento(item);
+  maybeClearFreshBankAfterUserCadastro(items);
 }
 
 export async function deleteCadastro(id: string): Promise<void> {

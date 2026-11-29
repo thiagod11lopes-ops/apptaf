@@ -227,6 +227,11 @@ export default function HomeScreen() {
         // silencioso
       }
       try {
+        const { isFreshBank } = await import('../offline-first/db/migration');
+        if (await isFreshBank(dataOwnerUid)) {
+          // Pós-wipe: não reimportar cadastros do lookup de agendamento.
+          return;
+        }
         const { syncMilitarLookupComCadastros } = await import(
           '../services/agendamentoMilitarLookup'
         );

@@ -66,6 +66,7 @@ export function ExcluirTodosDadosBlock({ onWiped }: Props) {
 
       const partes = [
         'Dados locais removidos (incluindo backups locais e IndexedDB legado).',
+        'Lookup de agendamento limpo — a Home não deve mais recriar cadastros sozinha.',
         'Conexão com a nuvem (BNC) foi desligada para não reidratar cadastros.',
       ];
       if (result.cloudCleared && result.cloudCounts) {
@@ -107,10 +108,11 @@ export function ExcluirTodosDadosBlock({ onWiped }: Props) {
     'Cadastros de militares',
     'Resultados e sessões de TAF',
     'Aplicadores e pré-cadastros de provas',
+    'Lookup da página de agendamento (evita os cadastros voltarem sozinhos)',
     'Cache e alterações pendentes neste dispositivo',
     ...(apagaNuvem
       ? [
-          'Todos os dados na nuvem (Firebase) do chefe',
+          'Todos os dados na nuvem do chefe',
           'Sincronização para esvaziar aparelhos autorizados',
         ]
       : []),

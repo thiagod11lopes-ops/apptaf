@@ -9,6 +9,8 @@ import {
   getAllCadastros,
   type CadastroItemPersist,
 } from './cadastrosIndexedDb';
+import { isFreshBank } from '../offline-first/db/migration';
+import { getCachedDataOwnerUid } from './firebase/authUid';
 import { nomeBareSemPosto } from '../utils/formatNomeComPosto';
 import { formatNipInput, nipChaveCadastro, nipDigitos } from '../utils/nipFormat';
 import {
@@ -169,11 +171,59 @@ export async function pushMilitarLookupToSupabase(): Promise<number> {
 }
 
 /**
+ * Soft-delete de todos os NIPs da lookup pública (agendamento).
+ * Usado no wipe de Configurações — senão a Home reimporta ~N cadastros.
+ */
+export async function wipeMilitarLookupAdmin(): Promise<number> {
+  try {
+    const sb = await requireAuthSupabase();
+    const { data, error } = await sb.rpc('listar_militar_lookup_admin');
+    if (error) {
+      console.warn('[wipe] listar_militar_lookup_admin:', error.message);
+      return 0;
+    }
+    const rows = ((data ?? []) as MilitarLookupRow[]).filter((r) => r.deleted !== true);
+    if (rows.length === 0) return 0;
+    const agora = Date.now();
+    let n = 0;
+    for (const row of rows) {
+      const nip = nipChaveCadastro(row.nip) || nipDigitos(row.nip);
+      if (!nip) continue;
+      const { error: upErr } = await sb.rpc('upsert_militar_lookup_admin', {
+        p_nip: nip,
+        p_nome: row.nome || nip,
+        p_data_nascimento: row.data_nascimento || '',
+        p_sexo: row.sexo || '',
+        p_categoria: row.categoria || '',
+        p_posto: row.posto || '',
+        p_vinculo: row.vinculo || '',
+        p_deleted: true,
+        p_updated_at: agora,
+      });
+      if (!upErr) n += 1;
+    }
+    return n;
+  } catch (e) {
+    console.warn(
+      '[wipe] wipeMilitarLookupAdmin:',
+      e instanceof Error ? e.message : e,
+    );
+    return 0;
+  }
+}
+
+/**
  * Importa militares da página pública de agendamento para o cadastro principal.
  * - NIP novo → cria cadastro definitivo (local + sync nuvem via fila offline-first)
  * - NIP existente → preenche apenas campos que ainda estão faltando
  */
 export async function importMilitarLookupIntoCadastros(): Promise<number> {
+  const owner = getCachedDataOwnerUid();
+  if (await isFreshBank(owner)) {
+    // Pós-wipe / banco novo: não reidratar cadastros a partir do agendamento.
+    return 0;
+  }
+
   const sb = await requireAuthSupabase();
   const { data, error } = await sb.rpc('listar_militar_lookup_admin');
   if (error) {
@@ -274,6 +324,10 @@ export async function syncMilitarLookupComCadastros(): Promise<{
   importados: number;
   publicados: number;
 }> {
+  const owner = getCachedDataOwnerUid();
+  if (await isFreshBank(owner)) {
+    return { importados: 0, publicados: 0 };
+  }
   const importados = await importMilitarLookupIntoCadastros();
   const publicados = await pushMilitarLookupToSupabase();
   return { importados, publicados };

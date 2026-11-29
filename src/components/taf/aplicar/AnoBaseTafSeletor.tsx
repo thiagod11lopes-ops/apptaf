@@ -18,7 +18,7 @@ type Props = {
   hint?: string;
 };
 
-const OPCOES: NormaCgcfn108Selecao[] = ['rev2', 'anterior'];
+const OPCOES: NormaCgcfn108Selecao[] = ['anterior', 'rev2'];
 
 /**
  * Seletor profissional: norma CGCFN-108 (não lista de anos).

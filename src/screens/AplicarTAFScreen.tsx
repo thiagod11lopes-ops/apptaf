@@ -141,7 +141,11 @@ import { cadastroPrecisaCompletarDadosTaf, dataNascimentoCadastroValida, vinculo
 import { dataHojeBr } from '../utils/tafRegistro';
 import { detectarConflitoCorridaCaminhada, removerModalidadeOpostaDistanciaDoHistorico } from '../utils/corridaCaminhadaExcludente';
 import { ANO_BASE_TAF_DEFAULT, resolveAnoBaseTaf } from '../taf/anoBaseTaf';
-import { pranchaArmadaDisponivel } from '../taf/armadaPeriodoAno';
+import {
+  caminhadaDisponivel,
+  natacao450Disponivel,
+  pranchaArmadaDisponivel,
+} from '../taf/armadaPeriodoAno';
 import { AnoBaseTafSeletor } from '../components/taf/aplicar/AnoBaseTafSeletor';
 import { formatMsByModality, parseTafPerformanceInput, type TafModality } from '../taf/tafTimeFormat';
 import {
@@ -161,6 +165,8 @@ import {
   type TipoProvaTAF,
   isProvaComVoltas,
   isProvaComRepeticoes,
+  isProvaNatacaoCronometro,
+  isModalidadeDistanciaArmada,
   tituloProvaTaf,
   labelAtletaProva,
 } from '../taf/tafProvaTypes';
@@ -268,7 +274,9 @@ export default function AplicarTAFScreen() {
   }, [tipoProva]);
   useEffect(() => subscribeModoDemonstracao(() => setDemoAtivo(isModoDemonstracaoAtivo())), []);
   const modalityTime: TafModality =
-    tipoProva === 'natacao' || tipoProva === 'abdominal_prancha' ? 'natacao' : 'corrida';
+    isProvaNatacaoCronometro(tipoProva) || tipoProva === 'abdominal_prancha'
+      ? 'natacao'
+      : 'corrida';
   const { formatMs } = useTafTimeFormat(modalityTime);
   const [corridaEtapa, setCorridaEtapa] = useState<CorridaEtapa>('menu');
   const [erroParticipantes, setErroParticipantes] = useState('');
@@ -424,7 +432,7 @@ export default function AplicarTAFScreen() {
    * no instante do clique (elapsed do cronômetro). Corrida: só após última volta.
    */
   const mostrarColunaTempo =
-    tipoProva === 'natacao' ||
+    isProvaNatacaoCronometro(tipoProva) ||
     tipoProva === 'abdominal_prancha' ||
     tipoProva === 'permanencia'
       ? true
@@ -434,7 +442,7 @@ export default function AplicarTAFScreen() {
   /** Nota corrida: exige coluna de tempo visível. */
   const mostrarColunaNotaCorrida = tipoProva === 'corrida' && mostrarColunaTempo;
   const mostrarColunaNotaCaminhada = tipoProva === 'caminhada' && mostrarColunaTempo;
-  const mostrarColunaNotaNatacao = tipoProva === 'natacao';
+  const mostrarColunaNotaNatacao = isProvaNatacaoCronometro(tipoProva);
   const mostrarColunaNotaPrancha = tipoProva === 'abdominal_prancha';
 
   const notaCorridaPorLinha = useMemo(() => {
@@ -493,7 +501,8 @@ export default function AplicarTAFScreen() {
   ]);
 
   const notaNatacaoPorLinha = useMemo(() => {
-    if (tipoProva !== 'natacao') return [] as string[];
+    if (!isProvaNatacaoCronometro(tipoProva)) return [] as string[];
+    const provaNota = tipoProva === 'natacao_450' ? 'natacao_450' : 'natacao';
     const out: string[] = [];
     for (let i = 0; i < nParticipantesConfirmado; i += 1) {
       if (desistenciaParticipantes[i]) {
@@ -507,7 +516,7 @@ export default function AplicarTAFScreen() {
         out.push('—');
         continue;
       }
-      out.push(calcularNotaLinhaTempo('natacao', ms, fb, modoTafNaval, anoBaseTaf));
+      out.push(calcularNotaLinhaTempo(provaNota, ms, fb, modoTafNaval, anoBaseTaf));
     }
     return out;
   }, [
@@ -578,7 +587,7 @@ export default function AplicarTAFScreen() {
     const completo = (i: number) =>
       desistenciaParticipantes[i] === true || temposMilitaresMs[i] != null;
 
-    if (tipoProva === 'natacao' || tipoProva === 'abdominal_prancha') {
+    if (isProvaNatacaoCronometro(tipoProva) || tipoProva === 'abdominal_prancha') {
       if (temposMilitaresMs.length < p && desistenciaParticipantes.length < p) return false;
       for (let i = 0; i < p; i += 1) {
         if (!completo(i)) return false;
@@ -643,7 +652,7 @@ export default function AplicarTAFScreen() {
 
   useEffect(() => {
     if (corridaEtapa !== 'tabela_corrida') return;
-    if (tipoProva !== 'natacao' && tipoProva !== 'abdominal_prancha') return;
+    if (!isProvaNatacaoCronometro(tipoProva) && tipoProva !== 'abdominal_prancha') return;
     dispatchTrial({ type: 'resizeChegadaNatacao', p: nParticipantesConfirmado });
   }, [corridaEtapa, tipoProva, nParticipantesConfirmado]);
 
@@ -654,7 +663,7 @@ export default function AplicarTAFScreen() {
 
   useEffect(() => {
     if (corridaEtapa !== 'tabela_corrida') return;
-    if (tipoProva !== 'corrida' && tipoProva !== 'natacao') return;
+    if (tipoProva !== 'corrida' && !isProvaNatacaoCronometro(tipoProva)) return;
     dispatchTrial({ type: 'resizeDesistencia', p: nParticipantesConfirmado });
   }, [corridaEtapa, tipoProva, nParticipantesConfirmado]);
 
@@ -1250,7 +1259,7 @@ export default function AplicarTAFScreen() {
     if (aplicandoResultadoLockRef.current || salvandoResultadosCorrida) return;
     if (
       tipoProva !== 'corrida' &&
-      tipoProva !== 'natacao' &&
+      !isProvaNatacaoCronometro(tipoProva) &&
       tipoProva !== 'caminhada' &&
       tipoProva !== 'abdominal_prancha'
     ) {
@@ -1284,12 +1293,13 @@ export default function AplicarTAFScreen() {
           : `${labelAtletaLocal} ${i + 1}`;
       const nip = nipsParticipantes[i] ?? '';
       const desistiu =
-        (prova === 'corrida' || prova === 'natacao') && desistenciaParticipantes[i] === true;
+        (prova === 'corrida' || isProvaNatacaoCronometro(prova)) &&
+        desistenciaParticipantes[i] === true;
 
       if (desistiu) {
         const tempoDesistenciaMs = temposMilitaresMs[i];
         const tempoMod =
-          prova === 'natacao' || prova === 'abdominal_prancha' ? 'natacao' : 'corrida';
+          isProvaNatacaoCronometro(prova) || prova === 'abdominal_prancha' ? 'natacao' : 'corrida';
         // Coluna Tempo: só o cronômetro (situação/nota carregam a desistência).
         const desempenhoDesistencia =
           tempoDesistenciaMs != null
@@ -1324,7 +1334,7 @@ export default function AplicarTAFScreen() {
         if (notaTexto === '—') notaTexto = undefined;
       }
       const tempoMod =
-        prova === 'natacao' || prova === 'abdominal_prancha' ? 'natacao' : 'corrida';
+        isProvaNatacaoCronometro(prova) || prova === 'abdominal_prancha' ? 'natacao' : 'corrida';
       const desempenhoTexto =
         temposMilitaresMs[i] != null ? formatMsByModality(tempoMod, temposMilitaresMs[i]!) : undefined;
 
@@ -1359,18 +1369,28 @@ export default function AplicarTAFScreen() {
           naoEncontrados.push(r.nome);
           continue;
         }
-        const atualizado = r.desistencia && (prova === 'corrida' || prova === 'natacao')
-          ? aplicarDesistenciaNoCadastro(busca.cadastro, prova, {
-              modoTafNaval,
-              voltasCompletas: r.voltasDesistencia,
-              tempoMs: r.tempoMs,
-            })
-          : aplicarResultadoNoCadastro(busca.cadastro, prova, {
-              tempoMs: r.tempoMs,
-              modoTafNaval,
-              anoBaseTaf,
-            });
-        if (!modoTafNaval && (prova === 'corrida' || prova === 'caminhada')) {
+        const atualizado =
+          r.desistencia &&
+          (prova === 'corrida' || isProvaNatacaoCronometro(prova))
+            ? aplicarDesistenciaNoCadastro(
+                busca.cadastro,
+                prova === 'natacao_450'
+                  ? 'natacao_450'
+                  : prova === 'natacao'
+                    ? 'natacao'
+                    : 'corrida',
+                {
+                  modoTafNaval,
+                  voltasCompletas: r.voltasDesistencia,
+                  tempoMs: r.tempoMs,
+                },
+              )
+            : aplicarResultadoNoCadastro(busca.cadastro, prova, {
+                tempoMs: r.tempoMs,
+                modoTafNaval,
+                anoBaseTaf,
+              });
+        if (!modoTafNaval && isModalidadeDistanciaArmada(prova)) {
           const nip = (r.nip ?? '').trim();
           if (nip) {
             bufferCleanups.push(() =>
@@ -1396,7 +1416,7 @@ export default function AplicarTAFScreen() {
           ? `Registro parcial: não foi possível localizar no cadastro: ${naoEncontrados.slice(0, 5).join(', ')}${naoEncontrados.length > 5 ? '…' : ''}.`
           : null;
       const usaRubrica =
-        prova === 'natacao' ||
+        isProvaNatacaoCronometro(prova) ||
         prova === 'corrida' ||
         prova === 'caminhada' ||
         prova === 'abdominal_prancha';
@@ -1850,6 +1870,10 @@ export default function AplicarTAFScreen() {
     iniciarIdentificacaoNips('natacao');
   }, [iniciarIdentificacaoNips]);
 
+  const abrirNatacao450 = useCallback(() => {
+    iniciarIdentificacaoNips('natacao_450');
+  }, [iniciarIdentificacaoNips]);
+
   const abrirPermanencia = useCallback(() => {
     iniciarIdentificacaoNips('permanencia');
   }, [iniciarIdentificacaoNips]);
@@ -2054,7 +2078,7 @@ export default function AplicarTAFScreen() {
         cadastros,
         modoTafNaval,
       );
-      if (!oposta || (modalidade !== 'corrida' && modalidade !== 'caminhada')) return false;
+      if (!oposta || !isModalidadeDistanciaArmada(modalidade)) return false;
 
       const nome = formatNomeComPosto({ ...c, nome: (c.nome || '').trim() || 'Sem nome' });
       setModalModalidadeExcludente({
@@ -2449,7 +2473,7 @@ export default function AplicarTAFScreen() {
   const executarPrepararProvaTempo = useCallback(() => {
     if (
       tipoProva !== 'corrida' &&
-      tipoProva !== 'natacao' &&
+      !isProvaNatacaoCronometro(tipoProva) &&
       tipoProva !== 'caminhada' &&
       tipoProva !== 'abdominal_prancha'
     ) {
@@ -2501,7 +2525,7 @@ export default function AplicarTAFScreen() {
   const prepararProva = useCallback(() => {
     if (
       tipoProva !== 'corrida' &&
-      tipoProva !== 'natacao' &&
+      !isProvaNatacaoCronometro(tipoProva) &&
       tipoProva !== 'caminhada' &&
       tipoProva !== 'abdominal_prancha'
     ) {
@@ -3311,13 +3335,11 @@ export default function AplicarTAFScreen() {
   const provaModalTipo: TafProvaTempoModalProva =
     corridaEtapa === 'tabela_permanencia'
       ? 'permanencia'
-      : tipoProva === 'natacao'
+      : isProvaNatacaoCronometro(tipoProva) || tipoProva === 'abdominal_prancha'
         ? 'natacao'
         : tipoProva === 'caminhada'
           ? 'caminhada'
-          : tipoProva === 'abdominal_prancha'
-            ? 'natacao'
-            : 'corrida';
+          : 'corrida';
 
   const nomesParticipantesModal = useMemo(
     () =>
@@ -3363,7 +3385,7 @@ export default function AplicarTAFScreen() {
     (index: number) => {
       if (tipoProva === 'corrida') return notaCorridaPorLinha[index] ?? '—';
       if (tipoProva === 'caminhada') return notaCaminhadaPorLinha[index] ?? '—';
-      if (tipoProva === 'natacao') return notaNatacaoPorLinha[index] ?? '—';
+      if (isProvaNatacaoCronometro(tipoProva)) return notaNatacaoPorLinha[index] ?? '—';
       if (tipoProva === 'abdominal_prancha') return notaPranchaPorLinha[index] ?? '—';
       return '—';
     },
@@ -3456,6 +3478,7 @@ export default function AplicarTAFScreen() {
     (id: TipoProvaTAF) => {
       if (id === 'corrida') abrirCorrida();
       else if (id === 'natacao') abrirNatacao();
+      else if (id === 'natacao_450') abrirNatacao450();
       else if (id === 'permanencia') abrirPermanencia();
       else if (id === 'caminhada') abrirCaminhada();
       else if (id === 'flexao_barra') abrirFlexaoBarra();
@@ -3466,6 +3489,7 @@ export default function AplicarTAFScreen() {
     [
       abrirCorrida,
       abrirNatacao,
+      abrirNatacao450,
       abrirPermanencia,
       abrirCaminhada,
       abrirFlexaoBarra,
@@ -3794,8 +3818,8 @@ export default function AplicarTAFScreen() {
                         }`
                     : modoTafNaval
                       ? 'Corrida 3200 m, natação 100 m, flexões, abdominais e permanência — CGCFN-108 § 5.5.2'
-                      : pranchaArmadaDisponivel(anoBaseTaf)
-                        ? 'Inclui prancha isométrica (Anexo P) neste ano-base — toque na modalidade para iniciar'
+                      : natacao450Disponivel(anoBaseTaf) || pranchaArmadaDisponivel(anoBaseTaf)
+                        ? 'Inclui alternativas Anexo P neste ano-base — toque na modalidade para iniciar'
                         : 'Toque na modalidade para identificar os participantes e iniciar'
                 }
               />
@@ -3803,16 +3827,20 @@ export default function AplicarTAFScreen() {
                 value={anoBaseTaf}
                 onChange={setAnoBaseTaf}
                 hint={
-                  !modoTafNaval && pranchaArmadaDisponivel(anoBaseTaf)
-                    ? 'A partir de 2027 a prancha isométrica entra no TAF Armada.'
-                    : !modoTafNaval
-                      ? 'Em 2026 a prancha isométrica Armada ainda não é exigida.'
-                      : undefined
+                  !modoTafNaval && natacao450Disponivel(anoBaseTaf)
+                    ? 'A partir de 2027: natação 450 m alternativa à corrida; caminhada só até 2031.'
+                    : !modoTafNaval && pranchaArmadaDisponivel(anoBaseTaf)
+                      ? 'A partir de 2027 a prancha isométrica entra no TAF Armada.'
+                      : !modoTafNaval
+                        ? 'Em 2026 a natação 450 m e a prancha Armada ainda não são exigidas.'
+                        : undefined
                 }
               />
               <AplicarTafProvaSelector
                 variant={modoTafNaval ? 'naval' : 'padrao'}
                 incluirPranchaArmada={!modoTafNaval && pranchaArmadaDisponivel(anoBaseTaf)}
+                incluirNatacao450={!modoTafNaval && natacao450Disponivel(anoBaseTaf)}
+                incluirCaminhada={modoTafNaval || caminhadaDisponivel(anoBaseTaf)}
                 onSelect={handleProvaSelect}
               />
             </View>

@@ -1,15 +1,23 @@
 import type { CadastroItemPersist } from '../services/cadastrosIndexedDb';
 import type { SessaoAplicacaoTaf } from '../services/resultadosAplicadosIndexedDb';
-import type { TipoProvaTAF } from '../taf/tafProvaTypes';
+import type { ModalidadeDistanciaArmada, TipoProvaTAF } from '../taf/tafProvaTypes';
+import { isModalidadeDistanciaArmada } from '../taf/tafProvaTypes';
 import { buscarRegistroModalidadeNoHistorico, removerParticipanteModalidadeDoHistorico } from './registroModalidadeHistorico';
 import type { ResultadoTafLinha } from './resultadoTafCadastro';
 import {
   cadastroParaLinhaResultado,
   temAvaliacaoCorrida,
   temAvaliacaoCaminhada,
+  temAvaliacaoNatacao450,
 } from './resultadoTafCadastro';
 
-export type ModalidadeExcludenteSubstituta = 'corrida' | 'caminhada';
+export type ModalidadeExcludenteSubstituta = ModalidadeDistanciaArmada;
+
+const MODALIDADES_DISTANCIA: readonly ModalidadeDistanciaArmada[] = [
+  'corrida',
+  'caminhada',
+  'natacao_450',
+];
 
 function modalidadeConcluida(nota: string, situacao: string): boolean {
   const n = (nota || '').trim();
@@ -31,13 +39,18 @@ function temRegistroModalidade(
   cadastros: CadastroItemPersist[],
 ): boolean {
   const noCadastro =
-    modalidade === 'corrida' ? temAvaliacaoCorrida(cadastro) : temAvaliacaoCaminhada(cadastro);
+    modalidade === 'corrida'
+      ? temAvaliacaoCorrida(cadastro)
+      : modalidade === 'caminhada'
+        ? temAvaliacaoCaminhada(cadastro)
+        : temAvaliacaoNatacao450(cadastro);
   if (noCadastro) return true;
   return !!buscarRegistroModalidadeNoHistorico(nip, modalidade, cadastro, cadastros, sessoes);
 }
 
 /**
- * Detecta conflito corrida × caminhada ao confirmar NIP no TAF Armada.
+ * Detecta conflito entre modalidades de distância Armada
+ * (corrida × caminhada × natação 450 m) ao confirmar NIP.
  * Considera cadastro e Histórico; não avisa ao repetir a modalidade já vigente.
  */
 export function detectarConflitoCorridaCaminhada(
@@ -48,21 +61,26 @@ export function detectarConflitoCorridaCaminhada(
   cadastros: CadastroItemPersist[],
   modoTafNaval: boolean,
 ): ModalidadeExcludenteSubstituta | null {
-  if (modoTafNaval || (prova !== 'corrida' && prova !== 'caminhada')) return null;
+  if (modoTafNaval || !isModalidadeDistanciaArmada(prova)) return null;
 
-  const oposta: ModalidadeExcludenteSubstituta = prova === 'corrida' ? 'caminhada' : 'corrida';
-  const temOposta = temRegistroModalidade(oposta, cadastro, nip, sessoes, cadastros);
-  if (!temOposta) return null;
+  const opostas = MODALIDADES_DISTANCIA.filter((m) => m !== prova);
+  const encontradas = opostas.filter((m) =>
+    temRegistroModalidade(m, cadastro, nip, sessoes, cadastros),
+  );
+  if (encontradas.length === 0) return null;
 
   const temAtual = temRegistroModalidade(prova, cadastro, nip, sessoes, cadastros);
   if (temAtual) {
     const linha = cadastroParaLinhaResultado(cadastro);
     const vigente = modalidadeCorridaCaminhadaVigente(linha);
     if (vigente === prova) return null;
-    if (vigente === oposta) return oposta;
+    if (vigente && vigente !== prova) return vigente;
   }
 
-  return oposta;
+  const linha = cadastroParaLinhaResultado(cadastro);
+  const vigente = modalidadeCorridaCaminhadaVigente(linha);
+  if (vigente && vigente !== prova && encontradas.includes(vigente)) return vigente;
+  return encontradas[0] ?? null;
 }
 
 /** @deprecated Use {@link detectarConflitoCorridaCaminhada} com sessões do Histórico. */
@@ -71,14 +89,26 @@ export function avisoModalidadeExcludente(
   cadastro: CadastroItemPersist,
   modoTafNaval: boolean,
 ): ModalidadeExcludenteSubstituta | null {
-  if (modoTafNaval || !prova) return null;
-  if (prova === 'corrida' && temAvaliacaoCaminhada(cadastro)) return 'caminhada';
-  if (prova === 'caminhada' && temAvaliacaoCorrida(cadastro)) return 'corrida';
+  if (modoTafNaval || !prova || !isModalidadeDistanciaArmada(prova)) return null;
+  if (prova === 'corrida') {
+    if (temAvaliacaoCaminhada(cadastro)) return 'caminhada';
+    if (temAvaliacaoNatacao450(cadastro)) return 'natacao_450';
+  }
+  if (prova === 'caminhada') {
+    if (temAvaliacaoCorrida(cadastro)) return 'corrida';
+    if (temAvaliacaoNatacao450(cadastro)) return 'natacao_450';
+  }
+  if (prova === 'natacao_450') {
+    if (temAvaliacaoCorrida(cadastro)) return 'corrida';
+    if (temAvaliacaoCaminhada(cadastro)) return 'caminhada';
+  }
   return null;
 }
 
 export function labelModalidadeExcludente(modalidade: ModalidadeExcludenteSubstituta): string {
-  return modalidade === 'corrida' ? 'Corrida 2.400 m' : 'Caminhada 4.800 m';
+  if (modalidade === 'corrida') return 'Corrida 2.400 m';
+  if (modalidade === 'caminhada') return 'Caminhada 4.800 m';
+  return 'Natação 450 m';
 }
 
 type LinhaCorridaCaminhada = Pick<
@@ -87,47 +117,83 @@ type LinhaCorridaCaminhada = Pick<
   | 'situacaoCorrida'
   | 'notaCaminhada'
   | 'situacaoCaminhada'
+  | 'notaNatacao450'
+  | 'situacaoNatacao450'
   | 'dataTafCorrida'
   | 'dataTafCaminhada'
+  | 'dataTafNatacao450'
   | 'modalidadeDistanciaAtiva'
   | 'corridaRegistradaEm'
   | 'caminhadaRegistradaEm'
+  | 'natacao450RegistradaEm'
 >;
 
-/** Qual modalidade corrida/caminhada prevalece na linha de resultados. */
+/** Qual modalidade de distância prevalece na linha de resultados. */
 export function modalidadeCorridaCaminhadaVigente(
   item: LinhaCorridaCaminhada,
-): 'corrida' | 'caminhada' | null {
+): ModalidadeDistanciaArmada | null {
   const temCorrida = modalidadeConcluida(item.notaCorrida, item.situacaoCorrida);
   const temCaminhada = modalidadeConcluida(item.notaCaminhada, item.situacaoCaminhada);
-  if (temCorrida && !temCaminhada) return 'corrida';
-  if (temCaminhada && !temCorrida) return 'caminhada';
-  if (temCorrida && temCaminhada) {
-    if (item.modalidadeDistanciaAtiva === 'corrida' || item.modalidadeDistanciaAtiva === 'caminhada') {
-      return item.modalidadeDistanciaAtiva;
-    }
+  const temNatacao450 = modalidadeConcluida(
+    item.notaNatacao450 ?? '',
+    item.situacaoNatacao450 ?? '',
+  );
 
-    const ic = (item.corridaRegistradaEm || '').trim();
-    const im = (item.caminhadaRegistradaEm || '').trim();
-    if (ic && im && ic !== im) {
-      return ic.localeCompare(im) > 0 ? 'corrida' : 'caminhada';
-    }
+  const presentes: ModalidadeDistanciaArmada[] = [];
+  if (temCorrida) presentes.push('corrida');
+  if (temCaminhada) presentes.push('caminhada');
+  if (temNatacao450) presentes.push('natacao_450');
 
-    const dc = (item.dataTafCorrida || '').trim();
-    const dm = (item.dataTafCaminhada || '').trim();
-    if (dc && dm) {
-      const cmp = compareDataBr(dc, dm);
-      if (cmp !== 0) return cmp > 0 ? 'corrida' : 'caminhada';
-    }
+  if (presentes.length === 0) return null;
+  if (presentes.length === 1) return presentes[0]!;
 
-    if (ic && im) return ic.localeCompare(im) >= 0 ? 'corrida' : 'caminhada';
+  const ativa = item.modalidadeDistanciaAtiva;
+  if (ativa && presentes.includes(ativa)) return ativa;
+
+  type Cand = { m: ModalidadeDistanciaArmada; iso: string; data: string };
+  const cands: Cand[] = [];
+  if (temCorrida) {
+    cands.push({
+      m: 'corrida',
+      iso: (item.corridaRegistradaEm || '').trim(),
+      data: (item.dataTafCorrida || '').trim(),
+    });
   }
-  return null;
+  if (temCaminhada) {
+    cands.push({
+      m: 'caminhada',
+      iso: (item.caminhadaRegistradaEm || '').trim(),
+      data: (item.dataTafCaminhada || '').trim(),
+    });
+  }
+  if (temNatacao450) {
+    cands.push({
+      m: 'natacao_450',
+      iso: (item.natacao450RegistradaEm || '').trim(),
+      data: (item.dataTafNatacao450 || '').trim(),
+    });
+  }
+
+  const comIso = cands.filter((c) => c.iso);
+  if (comIso.length >= 2) {
+    comIso.sort((a, b) => b.iso.localeCompare(a.iso));
+    return comIso[0]!.m;
+  }
+
+  const comData = cands.filter((c) => c.data);
+  if (comData.length >= 2) {
+    comData.sort((a, b) => compareDataBr(b.data, a.data));
+    if (compareDataBr(comData[0]!.data, comData[1]!.data) !== 0) {
+      return comData[0]!.m;
+    }
+  }
+
+  return presentes[0]!;
 }
 
 export function modalidadeCorridaCaminhadaDispensavel(
   item: LinhaCorridaCaminhada,
-  alvo: 'corrida' | 'caminhada',
+  alvo: ModalidadeDistanciaArmada,
 ): boolean {
   const vigente = modalidadeCorridaCaminhadaVigente(item);
   if (!vigente) return false;
@@ -150,8 +216,6 @@ export function colunasDistanciaPdfVisiveis(linhas: LinhaCorridaCaminhada[]): {
   let mostrarCaminhada = false;
   for (const item of linhas) {
     const vigente = modalidadeCorridaCaminhadaVigente(item);
-    // Inclui coluna se a modalidade é a vigente OU se a linha tem resultado preenchido
-    // (prévia por aplicador: um bloco só com corrida não pode perder a coluna no PDF).
     if (
       vigente === 'corrida' ||
       modalidadeConcluida(item.notaCorrida, item.situacaoCorrida)
@@ -213,6 +277,20 @@ export function valoresCorridaCaminhadaParaPdf(item: LinhaPdfCorridaCaminhada): 
     };
   }
 
+  // natacao_450 vigente ou sem vigente: oculta corrida/caminhada no PDF de distância.
+  if (vigente === 'natacao_450') {
+    return {
+      notaCorrida: vazio,
+      situacaoCorrida: vazio,
+      rubricaCorridaSvg: undefined,
+      tempoCorrida: '',
+      notaCaminhada: vazio,
+      situacaoCaminhada: vazio,
+      rubricaCaminhadaSvg: undefined,
+      tempoCaminhada: '',
+    };
+  }
+
   return {
     notaCorrida: item.notaCorrida || vazio,
     situacaoCorrida: item.situacaoCorrida || vazio,
@@ -225,7 +303,14 @@ export function valoresCorridaCaminhadaParaPdf(item: LinhaPdfCorridaCaminhada): 
   };
 }
 
-/** Modalidade oposta a corrida/caminhada no TAF Armada. */
+/** Modalidade(s) oposta(s) a uma prova de distância no TAF Armada. */
+export function modalidadesDistanciaOpostas(
+  prova: ModalidadeDistanciaArmada,
+): ModalidadeDistanciaArmada[] {
+  return MODALIDADES_DISTANCIA.filter((m) => m !== prova);
+}
+
+/** @deprecated Prefer {@link modalidadesDistanciaOpostas}. */
 export function modalidadeDistanciaOposta(
   prova: 'corrida' | 'caminhada',
 ): ModalidadeExcludenteSubstituta {
@@ -234,10 +319,12 @@ export function modalidadeDistanciaOposta(
 
 export async function removerModalidadeOpostaDistanciaDoHistorico(
   nip: string,
-  prova: 'corrida' | 'caminhada',
+  prova: ModalidadeDistanciaArmada,
   cadastro: CadastroItemPersist,
 ): Promise<void> {
-  await removerParticipanteModalidadeDoHistorico(nip, modalidadeDistanciaOposta(prova), cadastro, {
-    arquivarSubstituicao: true,
-  });
+  for (const oposta of modalidadesDistanciaOpostas(prova)) {
+    await removerParticipanteModalidadeDoHistorico(nip, oposta, cadastro, {
+      arquivarSubstituicao: true,
+    });
+  }
 }

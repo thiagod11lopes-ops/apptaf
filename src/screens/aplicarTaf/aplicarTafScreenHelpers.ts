@@ -36,7 +36,9 @@ export type CorridaEtapa =
   | 'tabela_repeticoes';
 
 export function trialTipoFromProva(tipo: TipoProvaTAF): 'corrida' | 'natacao' | 'caminhada' {
-  if (tipo === 'natacao' || tipo === 'abdominal_prancha') return 'natacao';
+  if (tipo === 'natacao' || tipo === 'natacao_450' || tipo === 'abdominal_prancha') {
+    return 'natacao';
+  }
   if (tipo === 'caminhada') return 'caminhada';
   return 'corrida';
 }

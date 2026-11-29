@@ -269,7 +269,7 @@ export function NormsContentDisplay({ normContent }: Props) {
 
           {rotuloAnoBaseVigenteNoApp()}. Use o seletor de ano-base no Aplicar TAF.
 
-          Prancha isométrica Armada liberada a partir de 2027. Pendente: natação 450 m.
+          Prancha isométrica e natação 450 m Armada a partir de 2027; caminhada até 2031.
 
         </Text>
 

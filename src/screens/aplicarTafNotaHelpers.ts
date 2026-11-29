@@ -15,12 +15,27 @@ import { textoNotaNatacao100, notaNatacao100ParaPersistencia } from '../taf/nata
 import { ANO_BASE_TAF_DEFAULT, resolveAnoBaseTaf } from '../taf/anoBaseTaf';
 import { textoNotaCorrida, notaCorridaParaPersistencia } from '../taf/corrida2400Nota';
 import { textoNotaNatacao, notaNatacaoParaPersistencia } from '../taf/natacaoNota';
+import {
+  textoNotaNatacao450,
+  notaNatacao450ParaPersistencia,
+} from '../taf/natacao450Nota';
 import { textoNotaCaminhada, notaCaminhadaParaPersistencia } from '../taf/caminhada4800Nota';
 import { formatMsByModality } from '../taf/tafTimeFormat';
-import type { TipoProvaTAF } from '../taf/tafProvaTypes';
+import type { ModalidadeDistanciaArmada, TipoProvaTAF } from '../taf/tafProvaTypes';
 import { dataHojeBr } from '../utils/tafRegistro';
 import { limparResultadoModalidadeCadastro } from '../utils/limparResultadoModalidade';
 import { formatNotaDesistenciaCorrida } from '../utils/notaReprovacaoTexto';
+
+function limparOutrasModalidadesDistancia(
+  cadastro: CadastroItemPersist,
+  manter: ModalidadeDistanciaArmada,
+): CadastroItemPersist {
+  let next = cadastro;
+  for (const m of ['corrida', 'caminhada', 'natacao_450'] as const) {
+    if (m !== manter) next = limparResultadoModalidadeCadastro(next, m);
+  }
+  return next;
+}
 
 type NipOk = {
   dataNascimento: string;
@@ -45,6 +60,9 @@ export function calcularNotaLinhaTempo(
     return modoTafNaval
       ? textoNotaNatacao100(tempoMs, idade, fb.sexo)
       : textoNotaNatacao(tempoMs, idade, fb.sexo, anoBase);
+  }
+  if (prova === 'natacao_450') {
+    return textoNotaNatacao450(tempoMs, idade, fb.sexo, anoBase);
   }
   if (prova === 'caminhada') {
     return textoNotaCaminhada(tempoMs, idade, fb.sexo);
@@ -99,7 +117,9 @@ export function aplicarResultadoNoCadastro(
     const nota = modoTafNaval
       ? notaCorrida3200ParaPersistencia(textoNotaCorrida3200(tempoMs, idade, sexo))
       : notaCorridaParaPersistencia(textoNotaCorrida(tempoMs, idade, sexo, anoBase));
-    const base = modoTafNaval ? comAnoBase : limparResultadoModalidadeCadastro(comAnoBase, 'caminhada');
+    const base = modoTafNaval
+      ? comAnoBase
+      : limparOutrasModalidadesDistancia(comAnoBase, 'corrida');
     return {
       ...base,
       tempoCorrida: tempoStr,
@@ -112,13 +132,28 @@ export function aplicarResultadoNoCadastro(
   if (prova === 'caminhada') {
     const tempoStr = formatMsByModality('corrida', tempoMs);
     const nota = notaCaminhadaParaPersistencia(textoNotaCaminhada(tempoMs, idade, sexo));
-    const base = limparResultadoModalidadeCadastro(comAnoBase, 'corrida');
+    const base = limparOutrasModalidadesDistancia(comAnoBase, 'caminhada');
     return {
       ...base,
       tempoCaminhada: tempoStr,
       dataTafCaminhada: hoje,
       notaCaminhada: nota,
       modalidadeDistanciaAtiva: 'caminhada',
+    };
+  }
+
+  if (prova === 'natacao_450') {
+    const tempoStr = formatMsByModality('natacao', tempoMs);
+    const nota = notaNatacao450ParaPersistencia(
+      textoNotaNatacao450(tempoMs, idade, sexo, anoBase),
+    );
+    const base = limparOutrasModalidadesDistancia(comAnoBase, 'natacao_450');
+    return {
+      ...base,
+      tempoNatacao450: tempoStr,
+      dataTafNatacao450: hoje,
+      notaNatacao450: nota,
+      modalidadeDistanciaAtiva: 'natacao_450',
     };
   }
 
@@ -199,7 +234,7 @@ export function aplicarPermanenciaNoCadastro(
 /** Desistência em corrida/natação: reprovado com data (teste aplicado). */
 export function aplicarDesistenciaNoCadastro(
   cadastro: CadastroItemPersist,
-  prova: 'corrida' | 'natacao',
+  prova: 'corrida' | 'natacao' | 'natacao_450',
   opts: {
     modoTafNaval: boolean;
     /** Corrida: voltas marcadas no abandono → nota REP. (n VOLTA/VOLTAS). */
@@ -212,7 +247,7 @@ export function aplicarDesistenciaNoCadastro(
   if (prova === 'corrida') {
     const base = opts.modoTafNaval
       ? cadastro
-      : limparResultadoModalidadeCadastro(cadastro, 'caminhada');
+      : limparOutrasModalidadesDistancia(cadastro, 'corrida');
     const tempoStr =
       opts.tempoMs != null && Number.isFinite(opts.tempoMs) && opts.tempoMs >= 0
         ? formatMsByModality('corrida', opts.tempoMs)
@@ -223,6 +258,19 @@ export function aplicarDesistenciaNoCadastro(
       dataTafCorrida: hoje,
       notaCorrida: formatNotaDesistenciaCorrida(opts.voltasCompletas ?? 0),
       ...(opts.modoTafNaval ? {} : { modalidadeDistanciaAtiva: 'corrida' as const }),
+    };
+  }
+  if (prova === 'natacao_450') {
+    const base = limparOutrasModalidadesDistancia(cadastro, 'natacao_450');
+    return {
+      ...base,
+      tempoNatacao450:
+        opts.tempoMs != null && Number.isFinite(opts.tempoMs) && opts.tempoMs >= 0
+          ? formatMsByModality('natacao', opts.tempoMs)
+          : undefined,
+      dataTafNatacao450: hoje,
+      notaNatacao450: 'REPROVADO',
+      modalidadeDistanciaAtiva: 'natacao_450',
     };
   }
   return {

@@ -26,22 +26,29 @@ export type ResultadoTafLinha = {
   situacaoNatacao: string;
   /** Tempo da natação, quando conhecido. */
   tempoNatacao?: string;
+  notaNatacao450: string;
+  situacaoNatacao450: string;
+  /** Tempo da natação 450 m, quando conhecido. */
+  tempoNatacao450?: string;
   permanenciaTempo: string;
   situacaoPermanencia: string;
   rubricaCorridaSvg?: string;
   rubricaCaminhadaSvg?: string;
   rubricaNatacaoSvg?: string;
+  rubricaNatacao450Svg?: string;
   rubricaPermanenciaSvg?: string;
-  /** Datas de aplicação (DD/MM/AAAA) para definir corrida × caminhada excludentes. */
+  /** Datas de aplicação (DD/MM/AAAA) para definir modalidades de distância excludentes. */
   dataTafCorrida?: string;
   dataTafCaminhada?: string;
   dataTafNatacao?: string;
+  dataTafNatacao450?: string;
   dataTafPermanencia?: string;
-  /** TAF Armada: modalidade de distância que prevalece quando corrida e caminhada coexistem. */
-  modalidadeDistanciaAtiva?: 'corrida' | 'caminhada';
+  /** TAF Armada: modalidade de distância que prevalece quando mais de uma coexiste. */
+  modalidadeDistanciaAtiva?: 'corrida' | 'caminhada' | 'natacao_450';
   /** ISO da sessão do Histórico (desempate quando as datas coincidem). */
   corridaRegistradaEm?: string;
   caminhadaRegistradaEm?: string;
+  natacao450RegistradaEm?: string;
   /** TAF CFN */
   dataTafFlexaoBarra?: string;
   dataTafFlexaoSolo?: string;
@@ -63,6 +70,7 @@ function tempos(c: CadastroItemPersist) {
     corrida: (c.tempoCorrida ?? x.tempo ?? '').trim(),
     natacao: (c.tempoNatacao ?? '').trim(),
     caminhada: (c.tempoCaminhada ?? '').trim(),
+    natacao450: (c.tempoNatacao450 ?? '').trim(),
     permanencia: (c.tempoPermanencia ?? '').trim(),
   };
 }
@@ -112,12 +120,20 @@ export function temAvaliacaoCaminhada(c: CadastroItemPersist): boolean {
   return !!(t.caminhada || (c.notaCaminhada || '').trim());
 }
 
-/** Corrida 2.400 m ou caminhada 4.800 m — uma substitui a outra no TAF. */
-export function temAvaliacaoCorridaOuCaminhada(c: CadastroItemPersist): boolean {
-  return temAvaliacaoCorrida(c) || temAvaliacaoCaminhada(c);
+export function temAvaliacaoNatacao450(c: CadastroItemPersist): boolean {
+  const t = tempos(c);
+  return !!(t.natacao450 || (c.notaNatacao450 || '').trim());
 }
 
-/** Militar com avaliação nas três modalidades (corrida ou caminhada, natação e permanência). */
+/**
+ * Modalidade de distância Armada: corrida 2.400 m, caminhada 4.800 m ou natação 450 m
+ * — uma substitui a outra no TAF.
+ */
+export function temAvaliacaoCorridaOuCaminhada(c: CadastroItemPersist): boolean {
+  return temAvaliacaoCorrida(c) || temAvaliacaoCaminhada(c) || temAvaliacaoNatacao450(c);
+}
+
+/** Militar com avaliação nas três modalidades (distância, natação 50 m e permanência). */
 export function cadastroComTafCompleto(c: CadastroItemPersist): boolean {
   return (
     temAvaliacaoCorridaOuCaminhada(c) &&
@@ -234,6 +250,7 @@ export function cadastroParaLinhaResultado(c: CadastroItemPersist): ResultadoTaf
   const temCorrida = !!(t.corrida || (c.notaCorrida || '').trim());
   const temCaminhada = !!(t.caminhada || (c.notaCaminhada || '').trim());
   const temNatacao = !!(t.natacao || (c.notaNatacao || '').trim());
+  const temNatacao450 = !!(t.natacao450 || (c.notaNatacao450 || '').trim());
   const temPerm = !!(resultadoPermanenciaCadastro(c) || t.permanencia);
   const temFlexBarra = !!(c.repsFlexaoBarra != null || (c.notaFlexaoBarra || '').trim());
   const temFlexSolo = !!(c.repsFlexaoSolo != null || (c.notaFlexaoSolo || '').trim());
@@ -254,15 +271,20 @@ export function cadastroParaLinhaResultado(c: CadastroItemPersist): ResultadoTaf
     notaNatacao: temNatacao ? (c.notaNatacao || '—').trim() || '—' : '—',
     situacaoNatacao: situacaoDeNota(c.notaNatacao, temNatacao),
     ...(temNatacao && t.natacao ? { tempoNatacao: t.natacao } : {}),
+    notaNatacao450: temNatacao450 ? (c.notaNatacao450 || '—').trim() || '—' : '—',
+    situacaoNatacao450: situacaoDeNota(c.notaNatacao450, temNatacao450),
+    ...(temNatacao450 && t.natacao450 ? { tempoNatacao450: t.natacao450 } : {}),
     permanenciaTempo: temPerm ? t.permanencia || '—' : '—',
     situacaoPermanencia: temPerm ? situacaoPermanencia(c) : '—',
     rubricaCorridaSvg: temCorrida ? c.rubricaCorridaSvg : undefined,
     rubricaCaminhadaSvg: temCaminhada ? c.rubricaCaminhadaSvg : undefined,
     rubricaNatacaoSvg: temNatacao ? c.rubricaNatacaoSvg : undefined,
+    rubricaNatacao450Svg: temNatacao450 ? c.rubricaNatacao450Svg : undefined,
     rubricaPermanenciaSvg: temPerm ? c.rubricaPermanenciaSvg : undefined,
     dataTafCorrida: temCorrida ? (c.dataTafCorrida || '').trim() || undefined : undefined,
     dataTafCaminhada: temCaminhada ? (c.dataTafCaminhada || '').trim() || undefined : undefined,
     dataTafNatacao: temNatacao ? (c.dataTafNatacao || '').trim() || undefined : undefined,
+    dataTafNatacao450: temNatacao450 ? (c.dataTafNatacao450 || '').trim() || undefined : undefined,
     dataTafPermanencia: temPerm ? (c.dataTafPermanencia || '').trim() || undefined : undefined,
     modalidadeDistanciaAtiva: c.modalidadeDistanciaAtiva,
     dataTafFlexaoBarra: temFlexBarra ? (c.dataTafFlexaoBarra || '').trim() || undefined : undefined,

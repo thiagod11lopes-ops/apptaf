@@ -17,12 +17,16 @@ export type CadastroItemPersist = {
   tempoCorrida?: string;
   tempoNatacao?: string;
   tempoCaminhada?: string;
+  /** Natação 450 m (alternativa à corrida Armada, ≥2027). */
+  tempoNatacao450?: string;
   /** Nota da corrida (ex.: 50–100 ou REPROVADO) */
   notaCorrida?: string;
   /** Nota da caminhada 4.800 m (ex.: 50–100 ou REPROVADO) */
   notaCaminhada?: string;
   /** Nota da natação (feminino: 50–100 ou REPROVADO) */
   notaNatacao?: string;
+  /** Nota da natação 450 m (ex.: 50–100 ou REPROVADO) */
+  notaNatacao450?: string;
   /** Resultado da prova de natação (Registrador de TAF) */
   resultadoNatacao?: 'aprovado' | 'reprovado';
   /** Resultado da prova de permanência (Aplicar TAF) */
@@ -33,13 +37,18 @@ export type CadastroItemPersist = {
   dataTafCorrida?: string;
   dataTafNatacao?: string;
   dataTafCaminhada?: string;
+  dataTafNatacao450?: string;
   dataTafPermanencia?: string;
-  /** TAF Armada: corrida 2.400 m ou caminhada 4.800 m — indica qual prevalece quando ambas existem. */
-  modalidadeDistanciaAtiva?: 'corrida' | 'caminhada';
+  /**
+   * TAF Armada: corrida 2.400 m, caminhada 4.800 m ou natação 450 m —
+   * indica qual prevalece quando mais de uma existe.
+   */
+  modalidadeDistanciaAtiva?: 'corrida' | 'caminhada' | 'natacao_450';
   /** Rúbrica do candidato (SVG data URL) por modalidade */
   rubricaCorridaSvg?: string;
   rubricaNatacaoSvg?: string;
   rubricaCaminhadaSvg?: string;
+  rubricaNatacao450Svg?: string;
   rubricaPermanenciaSvg?: string;
   /** Fuzileiros Navais — flexões e abdominais */
   repsFlexaoBarra?: number;

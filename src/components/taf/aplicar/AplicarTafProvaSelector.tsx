@@ -48,6 +48,12 @@ const CAMINHADA: ProvaConfig = {
   icon: Activity,
   colors: ['#059669', '#14b8a6'],
 };
+const NATACAO_450: ProvaConfig = {
+  id: 'natacao_450',
+  label: 'Natação 450 m',
+  icon: Waves,
+  colors: ['#0e7490', '#22d3ee'],
+};
 
 const CORRIDA_3200: ProvaConfig = {
   id: 'corrida',
@@ -111,10 +117,27 @@ const PROVA_ROWS_NAVAL: ProvaConfig[][] = [
   [ABDOMINAL_PRANCHA],
 ];
 
+function rowsArmada(opts: {
+  incluirPranchaArmada: boolean;
+  incluirNatacao450: boolean;
+  incluirCaminhada: boolean;
+}): ProvaConfig[][] {
+  const segunda: ProvaConfig[] = [PERMANENCIA];
+  if (opts.incluirCaminhada) segunda.push(CAMINHADA);
+  const rows: ProvaConfig[][] = [[CORRIDA, NATACAO], segunda];
+  if (opts.incluirNatacao450) rows.push([NATACAO_450]);
+  if (opts.incluirPranchaArmada) rows.push([PRANCHA_ISOMETRICA_ARMADA]);
+  return rows;
+}
+
 type Props = {
   variant?: 'padrao' | 'naval';
   /** Armada ≥2027: inclui prancha isométrica (Anexo P). */
   incluirPranchaArmada?: boolean;
+  /** Armada ≥2027: natação 450 m alternativa à corrida. */
+  incluirNatacao450?: boolean;
+  /** Armada ≤2031: caminhada 4.800 m (oculta após 2031). */
+  incluirCaminhada?: boolean;
   onSelect: (id: TipoProvaTAF) => void;
 };
 
@@ -186,6 +209,8 @@ function ProvaTile({
 export function AplicarTafProvaSelector({
   variant = 'padrao',
   incluirPranchaArmada = false,
+  incluirNatacao450 = false,
+  incluirCaminhada = true,
   onSelect,
 }: Props) {
   const { theme } = useTheme();
@@ -195,9 +220,11 @@ export function AplicarTafProvaSelector({
   const rows =
     variant === 'naval'
       ? PROVA_ROWS_NAVAL
-      : incluirPranchaArmada
-        ? [...PROVA_ROWS_PADRAO, [PRANCHA_ISOMETRICA_ARMADA]]
-        : PROVA_ROWS_PADRAO;
+      : rowsArmada({
+          incluirPranchaArmada,
+          incluirNatacao450,
+          incluirCaminhada,
+        });
 
   return (
     <View style={styles.grid}>

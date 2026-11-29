@@ -33,6 +33,7 @@ function tempos(c: CadastroItemPersist) {
   return {
     corrida: (c.tempoCorrida ?? x.tempo ?? '').trim(),
     caminhada: (c.tempoCaminhada ?? '').trim(),
+    natacao450: (c.tempoNatacao450 ?? '').trim(),
     natacao: (c.tempoNatacao ?? '').trim(),
   };
 }
@@ -48,8 +49,10 @@ export function temRegistroModalidade(
       return !!(
         t.corrida ||
         t.caminhada ||
+        t.natacao450 ||
         (c.notaCorrida || '').trim() ||
-        (c.notaCaminhada || '').trim()
+        (c.notaCaminhada || '').trim() ||
+        (c.notaNatacao450 || '').trim()
       );
     case 'natacao':
       return !!(t.natacao || (c.notaNatacao || '').trim());
@@ -64,9 +67,11 @@ export function temRegistroModalidade(
       return (
         !!t.corrida ||
         !!t.caminhada ||
+        !!t.natacao450 ||
         !!t.natacao ||
         !!(c.notaCorrida || '').trim() ||
         !!(c.notaCaminhada || '').trim() ||
+        !!(c.notaNatacao450 || '').trim() ||
         !!(c.notaNatacao || '').trim() ||
         !!c.resultadoPermanencia ||
         !!c.resultadoNatacao ||
@@ -78,7 +83,7 @@ export function temRegistroModalidade(
 function datasModalidade(c: CadastroItemPersist, modalidade: FiltroModalidadeTaf): string[] {
   switch (modalidade) {
     case 'corrida': {
-      const datas = [c.dataTafCorrida, c.dataTafCaminhada].filter(
+      const datas = [c.dataTafCorrida, c.dataTafCaminhada, c.dataTafNatacao450].filter(
         (d): d is string => !!d?.trim(),
       );
       return datas;

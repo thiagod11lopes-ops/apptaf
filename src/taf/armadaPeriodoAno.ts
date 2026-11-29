@@ -55,6 +55,19 @@ export function pranchaArmadaDisponivel(anoBase?: number | null): boolean {
   return periodoPranchaArmada(anoBase) != null;
 }
 
+/** Natação 450 m (alternativa à corrida) — tabelas Anexo P a partir de 2027. */
+export function natacao450Disponivel(anoBase?: number | null): boolean {
+  return resolveAnoBaseTaf(anoBase) >= 2027;
+}
+
+/**
+ * Caminhada 4.800 m — alternativa transitória até 2031
+ * (somente se impossibilitado de corrida e de natação 450 m).
+ */
+export function caminhadaDisponivel(anoBase?: number | null): boolean {
+  return resolveAnoBaseTaf(anoBase) <= 2031;
+}
+
 /**
  * Armada + ano ≥ 2027 → tabelas Anexo P.
  * CFN (ou Armada &lt; 2027) → prancha CFN / alternativa 2026.

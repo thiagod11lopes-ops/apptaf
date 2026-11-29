@@ -22,6 +22,7 @@ import {
   temAvaliacaoCorrida,
   temAvaliacaoCorridaOuCaminhada,
   temAvaliacaoNatacao,
+  temAvaliacaoNatacao450,
   temAvaliacaoPermanencia,
 } from './resultadoTafCadastro';
 import { unificarSessoesComCadastroRegistrador } from './sessoesUnificadasResultados';
@@ -47,10 +48,12 @@ type AggRow = {
   idMilitar?: string;
   corrida?: ModalidadeHistorico;
   caminhada?: ModalidadeHistorico;
+  natacao450?: ModalidadeHistorico;
   natacao?: ModalidadeHistorico;
   permanencia?: ModalidadeHistorico;
   corridaSessaoEm?: string;
   caminhadaSessaoEm?: string;
+  natacao450SessaoEm?: string;
   natacaoSessaoEm?: string;
   permanenciaSessaoEm?: string;
   /** CFN */
@@ -61,7 +64,7 @@ type AggRow = {
 };
 
 function temRequisitoCorridaOuCaminhada(agg: AggRow): boolean {
-  return !!(agg.corrida || agg.caminhada);
+  return !!(agg.corrida || agg.caminhada || agg.natacao450);
 }
 
 function chaveParticipanteAnon(nip: string, nome: string): string {
@@ -170,6 +173,8 @@ function metaCorridaCaminhadaFromCadastro(
   | 'modalidadeDistanciaAtiva'
   | 'corridaRegistradaEm'
   | 'caminhadaRegistradaEm'
+  | 'dataTafNatacao450'
+  | 'natacao450RegistradaEm'
 > {
   const busca = buscarCadastroIndexed(index, cadastros, (agg.nip ?? '').trim() || agg.nome);
   const c = busca.kind === 'found' ? busca.cadastro : undefined;
@@ -177,15 +182,19 @@ function metaCorridaCaminhadaFromCadastro(
     dataTafCorrida: c && temAvaliacaoCorrida(c) ? (c.dataTafCorrida || '').trim() || undefined : undefined,
     dataTafCaminhada:
       c && temAvaliacaoCaminhada(c) ? (c.dataTafCaminhada || '').trim() || undefined : undefined,
+    dataTafNatacao450:
+      c && temAvaliacaoNatacao450(c) ? (c.dataTafNatacao450 || '').trim() || undefined : undefined,
     modalidadeDistanciaAtiva: c?.modalidadeDistanciaAtiva,
     corridaRegistradaEm: agg.corridaSessaoEm,
     caminhadaRegistradaEm: agg.caminhadaSessaoEm,
+    natacao450RegistradaEm: agg.natacao450SessaoEm,
   };
 }
 
 function aggParaLinha(agg: AggRow): ResultadoGeralItem {
   const temCorrida = !!agg.corrida;
   const temCaminhada = !!agg.caminhada;
+  const temNatacao450 = !!agg.natacao450;
   const temNatacao = !!agg.natacao;
   const temPerm = !!agg.permanencia;
   const temFlexBarra = !!agg.flexaoBarra;
@@ -226,11 +235,17 @@ function aggParaLinha(agg: AggRow): ResultadoGeralItem {
     ...(temNatacao && agg.natacao!.tempo
       ? { tempoNatacao: agg.natacao!.tempo }
       : {}),
+    notaNatacao450: temNatacao450 ? agg.natacao450!.nota : '—',
+    situacaoNatacao450: temNatacao450 ? agg.natacao450!.situacao : '—',
+    ...(temNatacao450 && agg.natacao450!.tempo
+      ? { tempoNatacao450: agg.natacao450!.tempo }
+      : {}),
     permanenciaTempo: temPerm ? (agg.permanencia!.tempo ?? '—') : '—',
     situacaoPermanencia: temPerm ? agg.permanencia!.situacao : '—',
     rubricaCorridaSvg: agg.corrida?.rubricaSvg,
     rubricaCaminhadaSvg: agg.caminhada?.rubricaSvg,
     rubricaNatacaoSvg: agg.natacao?.rubricaSvg,
+    rubricaNatacao450Svg: agg.natacao450?.rubricaSvg,
     rubricaPermanenciaSvg: agg.permanencia?.rubricaSvg,
     notaFlexaoBarra: temFlexBarra ? agg.flexaoBarra!.nota : '—',
     situacaoFlexaoBarra: temFlexBarra ? agg.flexaoBarra!.situacao : '—',
@@ -323,6 +338,9 @@ export function agregarHistoricoPorParticipante(
       } else if (tipo === 'caminhada') {
         agg.caminhada = slice;
         agg.caminhadaSessaoEm = sessao.dataAplicacao || sessao.criadoEm;
+      } else if (tipo === 'natacao_450') {
+        agg.natacao450 = slice;
+        agg.natacao450SessaoEm = sessao.dataAplicacao || sessao.criadoEm;
       } else if (tipo === 'natacao') {
         agg.natacao = slice;
         agg.natacaoSessaoEm = sessao.dataAplicacao || sessao.criadoEm;
@@ -346,8 +364,15 @@ export function agregarHistoricoPorParticipante(
 
   return [...map.values()].filter(
     (agg) =>
-      agg.corrida || agg.caminhada || agg.natacao || agg.permanencia ||
-      agg.flexaoBarra || agg.flexaoSolo || agg.abdominalRemador || agg.abdominalPrancha,
+      agg.corrida ||
+      agg.caminhada ||
+      agg.natacao450 ||
+      agg.natacao ||
+      agg.permanencia ||
+      agg.flexaoBarra ||
+      agg.flexaoSolo ||
+      agg.abdominalRemador ||
+      agg.abdominalPrancha,
   );
 }
 
@@ -419,6 +444,22 @@ function enriquecerCorridaCaminhadaFromCadastros(
         };
       } else if (!agg.caminhada?.tempo && tempoCad) {
         agg.caminhada = { ...agg.caminhada!, tempo: tempoCad };
+      }
+    }
+
+    if (temAvaliacaoNatacao450(c)) {
+      const notaAtual = (agg.natacao450?.nota ?? '').trim();
+      const tempoCad = (c.tempoNatacao450 ?? '').trim();
+      if (!notaAtual || notaAtual === '—') {
+        const nota = c.notaNatacao450?.trim();
+        agg.natacao450 = {
+          nota: nota || '—',
+          situacao: situacaoFromNotaCadastro(nota),
+          ...(tempoCad ? { tempo: tempoCad } : {}),
+          rubricaSvg: c.rubricaNatacao450Svg,
+        };
+      } else if (!agg.natacao450?.tempo && tempoCad) {
+        agg.natacao450 = { ...agg.natacao450!, tempo: tempoCad };
       }
     }
   }

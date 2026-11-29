@@ -6,6 +6,7 @@ export type ModalidadeResultadoTaf =
   | 'natacao'
   | 'permanencia'
   | 'caminhada'
+  | 'natacao_450'
   | 'flexao_barra'
   | 'flexao_solo'
   | 'abdominal_remador'
@@ -16,6 +17,7 @@ const LABEL_MODALIDADE: Record<ModalidadeResultadoTaf, string> = {
   natacao: 'Natação',
   permanencia: 'Permanência',
   caminhada: 'Caminhada',
+  natacao_450: 'Natação 450 m',
   flexao_barra: 'Flexão na barra',
   flexao_solo: 'Flexão no solo',
   abdominal_remador: 'Abdominal remador',
@@ -73,6 +75,15 @@ export function limparResultadoModalidadeCadastro(
         next.modalidadeDistanciaAtiva = undefined;
       }
       break;
+    case 'natacao_450':
+      next.tempoNatacao450 = undefined;
+      next.notaNatacao450 = undefined;
+      next.dataTafNatacao450 = undefined;
+      next.rubricaNatacao450Svg = undefined;
+      if (next.modalidadeDistanciaAtiva === 'natacao_450') {
+        next.modalidadeDistanciaAtiva = undefined;
+      }
+      break;
     case 'flexao_barra':
       next.repsFlexaoBarra = undefined;
       next.notaFlexaoBarra = undefined;
@@ -101,7 +112,13 @@ export function limparResultadoModalidadeCadastro(
 /** Remove resultados de todas as modalidades (mantém dados pessoais do cadastro). */
 export function limparTodosResultadosTafCadastro(c: CadastroItemPersist): CadastroItemPersist {
   let next = c;
-  for (const modalidade of ['corrida', 'natacao', 'permanencia', 'caminhada'] as const) {
+  for (const modalidade of [
+    'corrida',
+    'natacao',
+    'permanencia',
+    'caminhada',
+    'natacao_450',
+  ] as const) {
     next = limparResultadoModalidadeCadastro(next, modalidade);
   }
   return next;
@@ -129,7 +146,12 @@ export function cadastroTemResultadoTaf(c: CadastroItemPersist): boolean {
       (c.notaCaminhada ?? '').trim() ||
       (c.dataTafCaminhada ?? '').trim() ||
       (c.rubricaCaminhadaSvg ?? '').trim() ||
+      (c.tempoNatacao450 ?? '').trim() ||
+      (c.notaNatacao450 ?? '').trim() ||
+      (c.dataTafNatacao450 ?? '').trim() ||
+      (c.rubricaNatacao450Svg ?? '').trim() ||
       c.modalidadeDistanciaAtiva === 'corrida' ||
-      c.modalidadeDistanciaAtiva === 'caminhada',
+      c.modalidadeDistanciaAtiva === 'caminhada' ||
+      c.modalidadeDistanciaAtiva === 'natacao_450',
   );
 }

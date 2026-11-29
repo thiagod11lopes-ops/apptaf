@@ -8,6 +8,7 @@ export type TipoProvaAplicada =
   | 'natacao'
   | 'permanencia'
   | 'caminhada'
+  | 'natacao_450'
   | 'flexao_barra'
   | 'flexao_solo'
   | 'abdominal_remador'
@@ -258,6 +259,8 @@ export function tituloTipoProva(tipo: TipoProvaAplicada): string {
   switch (tipo) {
     case 'natacao':
       return 'Natação';
+    case 'natacao_450':
+      return 'Natação 450 m';
     case 'permanencia':
       return 'Permanência';
     case 'caminhada':

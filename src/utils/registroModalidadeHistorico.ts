@@ -19,6 +19,7 @@ import {
   temAvaliacaoNatacao,
   temAvaliacaoPermanencia,
   temAvaliacaoCaminhada,
+  temAvaliacaoNatacao450,
 } from './resultadoTafCadastro';
 import { SESSAO_REGISTRADOR_ID_PREFIX } from './sessoesUnificadasResultados';
 import {
@@ -97,6 +98,8 @@ function cadastroTemResultadoNaModalidade(
       return temAvaliacaoPermanencia(c);
     case 'caminhada':
       return temAvaliacaoCaminhada(c);
+    case 'natacao_450':
+      return temAvaliacaoNatacao450(c);
     case 'flexao_barra':
       return !!(c.notaFlexaoBarra ?? '').trim() || c.repsFlexaoBarra != null;
     case 'flexao_solo':
@@ -180,7 +183,7 @@ export async function removerSessoesRegistradorPorCadastro(
 ): Promise<void> {
   const tipos: TipoProvaAplicada[] = tipo
     ? [tipo]
-    : ['corrida', 'caminhada', 'natacao', 'permanencia'];
+    : ['corrida', 'caminhada', 'natacao_450', 'natacao', 'permanencia'];
   const sessoes = await getAllSessoesAplicacao();
   for (const t of tipos) {
     const id = `${SESSAO_REGISTRADOR_ID_PREFIX}${cadastroId}-${t}`;

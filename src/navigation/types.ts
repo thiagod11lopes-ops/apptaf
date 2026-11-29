@@ -13,6 +13,7 @@ export type ResultadoCorridaItem = {
     | 'natacao'
     | 'permanencia'
     | 'caminhada'
+    | 'natacao_450'
     | 'flexao_barra'
     | 'flexao_solo'
     | 'abdominal_remador'

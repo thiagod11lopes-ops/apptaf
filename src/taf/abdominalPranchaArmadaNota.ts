@@ -1,7 +1,7 @@
 /**
  * Abdominal prancha isométrica — Armada (Anexo P §3), a partir de 2027.
  *
- * Etapa 2: tabelas e cálculo disponíveis; UI Armada libera na Etapa 3.
+ * Etapa 3: usada no TAF Armada quando ano-base ≥ 2027 (Anexo P).
  * Diferente da prancha CFN alternativa 2026 (`abdominalPranchaNota.ts`).
  */
 

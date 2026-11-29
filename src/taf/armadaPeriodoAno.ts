@@ -1,9 +1,11 @@
 /**
  * Períodos de tabela Armada (Anexo P / baseline 2026).
- * Usado pelo motor de notas — ainda sem seletor de UI (Etapa 2).
  */
 
 import { resolveAnoBaseTaf } from './anoBaseTaf';
+
+/** Anos oferecidos no seletor do Aplicar TAF (Etapa 3+). */
+export const ANOS_BASE_TAF_SELETOR = [2026, 2027, 2028, 2029, 2030, 2031] as const;
 
 /** Corrida 2400 m masculino — Anexo P §1.1. */
 export type PeriodoCorrida2400M = '2026' | '2027-2028' | '2029-2030' | '2031+';
@@ -46,4 +48,20 @@ export function periodoPranchaArmada(anoBase?: number | null): PeriodoPranchaArm
   if (a <= 2028) return '2027-2028';
   if (a <= 2030) return '2029-2030';
   return '2031+';
+}
+
+/** Prancha isométrica liberada no TAF Armada a partir de 2027. */
+export function pranchaArmadaDisponivel(anoBase?: number | null): boolean {
+  return periodoPranchaArmada(anoBase) != null;
+}
+
+/**
+ * Armada + ano ≥ 2027 → tabelas Anexo P.
+ * CFN (ou Armada &lt; 2027) → prancha CFN / alternativa 2026.
+ */
+export function usaTabelaPranchaArmada(
+  modoTafNaval: boolean,
+  anoBase?: number | null,
+): boolean {
+  return !modoTafNaval && pranchaArmadaDisponivel(anoBase);
 }

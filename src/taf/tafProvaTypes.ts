@@ -34,6 +34,11 @@ export function isProvaComCronometro(tipo: TipoProvaTAF | null): boolean {
   );
 }
 
+/**
+ * Provas que, sem `normaTaf` explícita, indicam sessão CFN.
+ * Prancha deixou de ser exclusiva: Armada ≥2027 também aplica (normaTaf gravada).
+ * Legado sem normaTaf + prancha → ainda cai em CFN via fallback em `inferNormaSessao`.
+ */
 export function isProvaNavalExclusiva(tipo: TipoProvaTAF | null): boolean {
   return (
     tipo === 'flexao_barra' ||
@@ -43,7 +48,11 @@ export function isProvaNavalExclusiva(tipo: TipoProvaTAF | null): boolean {
   );
 }
 
-export function tituloProvaTaf(tipo: TipoProvaTAF | null, modoTafNaval: boolean): string {
+export function tituloProvaTaf(
+  tipo: TipoProvaTAF | null,
+  modoTafNaval: boolean,
+  opts?: { anoBaseTaf?: number | null },
+): string {
   if (!tipo) return 'Prova';
   if (tipo === 'corrida') return modoTafNaval ? 'Corrida 3200 m' : 'Corrida';
   if (tipo === 'natacao') return modoTafNaval ? 'Natação 100 m' : 'Natação';
@@ -52,7 +61,13 @@ export function tituloProvaTaf(tipo: TipoProvaTAF | null, modoTafNaval: boolean)
   if (tipo === 'flexao_barra') return 'Flexão na barra';
   if (tipo === 'flexao_solo') return 'Flexão no solo';
   if (tipo === 'abdominal_remador') return 'Abdominal remador';
-  return 'Abdominal prancha';
+  if (tipo === 'abdominal_prancha') {
+    if (!modoTafNaval && (opts?.anoBaseTaf ?? 0) >= 2027) {
+      return 'Prancha isométrica';
+    }
+    return 'Abdominal prancha';
+  }
+  return 'Prova';
 }
 
 export function labelAtletaProva(tipo: TipoProvaTAF | null): string {

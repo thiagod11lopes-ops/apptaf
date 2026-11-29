@@ -140,7 +140,9 @@ import {
 import { cadastroPrecisaCompletarDadosTaf, dataNascimentoCadastroValida, vinculoCadastroValido } from '../utils/cadastroDadosTaf';
 import { dataHojeBr } from '../utils/tafRegistro';
 import { detectarConflitoCorridaCaminhada, removerModalidadeOpostaDistanciaDoHistorico } from '../utils/corridaCaminhadaExcludente';
-import { ANO_BASE_TAF_DEFAULT } from '../taf/anoBaseTaf';
+import { ANO_BASE_TAF_DEFAULT, resolveAnoBaseTaf } from '../taf/anoBaseTaf';
+import { pranchaArmadaDisponivel } from '../taf/armadaPeriodoAno';
+import { AnoBaseTafSeletor } from '../components/taf/aplicar/AnoBaseTafSeletor';
 import { formatMsByModality, parseTafPerformanceInput, type TafModality } from '../taf/tafTimeFormat';
 import {
   formatNotaDesistenciaCorrida,
@@ -243,6 +245,7 @@ export default function AplicarTAFScreen() {
   } | null>(null);
   const [modoPreCadastro, setModoPreCadastro] = useState(false);
   const [modoTafNaval, setModoTafNaval] = useState(false);
+  const [anoBaseTaf, setAnoBaseTaf] = useState<number>(ANO_BASE_TAF_DEFAULT);
   const [repeticoesParticipantes, setRepeticoesParticipantes] = useState<string[]>([]);
   const [listaPreCadastros, setListaPreCadastros] = useState<PreCadastroTaf[]>([]);
   const [preCadastroParaExcluir, setPreCadastroParaExcluir] = useState<PreCadastroTaf | null>(null);
@@ -448,7 +451,7 @@ export default function AplicarTAFScreen() {
         out.push('—');
         continue;
       }
-      out.push(calcularNotaLinhaTempo('corrida', ms, fb, modoTafNaval, ANO_BASE_TAF_DEFAULT));
+      out.push(calcularNotaLinhaTempo('corrida', ms, fb, modoTafNaval, anoBaseTaf));
     }
     return out;
   }, [
@@ -459,6 +462,7 @@ export default function AplicarTAFScreen() {
     desistenciaParticipantes,
     desistenciaVoltasParticipantes,
     modoTafNaval,
+    anoBaseTaf,
   ]);
 
   const notaCaminhadaPorLinha = useMemo(() => {
@@ -503,7 +507,7 @@ export default function AplicarTAFScreen() {
         out.push('—');
         continue;
       }
-      out.push(calcularNotaLinhaTempo('natacao', ms, fb, modoTafNaval, ANO_BASE_TAF_DEFAULT));
+      out.push(calcularNotaLinhaTempo('natacao', ms, fb, modoTafNaval, anoBaseTaf));
     }
     return out;
   }, [
@@ -514,6 +518,7 @@ export default function AplicarTAFScreen() {
     chegadaNatacao,
     desistenciaParticipantes,
     modoTafNaval,
+    anoBaseTaf,
   ]);
 
   const notaPranchaPorLinha = useMemo(() => {
@@ -527,7 +532,7 @@ export default function AplicarTAFScreen() {
         out.push('—');
         continue;
       }
-      out.push(calcularNotaLinhaTempo('abdominal_prancha', ms, fb, true));
+      out.push(calcularNotaLinhaTempo('abdominal_prancha', ms, fb, modoTafNaval, anoBaseTaf));
     }
     return out;
   }, [
@@ -536,6 +541,8 @@ export default function AplicarTAFScreen() {
     nipFeedbackLinhas,
     temposMilitaresMs,
     chegadaNatacao,
+    modoTafNaval,
+    anoBaseTaf,
   ]);
 
   const notaRepeticoesPorLinha = useMemo(() => {
@@ -751,6 +758,7 @@ export default function AplicarTAFScreen() {
       savedAt: Date.now(),
       tipoProva,
       modoTafNaval,
+      anoBaseTaf: resolveAnoBaseTaf(anoBaseTaf),
       corridaEtapa: etapaSalva,
       nipsParticipantes: [...nipsParticipantes],
       idsMilitarParticipantes: [...idsMilitarParticipantes],
@@ -799,6 +807,7 @@ export default function AplicarTAFScreen() {
     listaResultadosRubricaNatacao,
     indiceRubricaNatacao,
     modoTafNaval,
+    anoBaseTaf,
   ]);
 
   const persistirProvaAtivaAgora = useCallback(() => {
@@ -819,6 +828,7 @@ export default function AplicarTAFScreen() {
       tipoProvaRef.current = tipo;
       setTipoProva(tipo);
       setModoTafNaval(session.modoTafNaval);
+      setAnoBaseTaf(resolveAnoBaseTaf(session.anoBaseTaf));
       setModoPreCadastro(false);
       setMostrarListaPreCadastro(false);
       setMostrarFatoresRisco(false);
@@ -1033,11 +1043,11 @@ export default function AplicarTAFScreen() {
         tipoProva: tipo,
         resultados,
         normaTaf: modoTafNaval ? 'cfn' : 'armada',
-        anoBaseTaf: ANO_BASE_TAF_DEFAULT,
+        anoBaseTaf: resolveAnoBaseTaf(anoBaseTaf),
         aplicadorAssinatura: assinatura,
       });
     },
-    [tipoProva, nipsParticipantes, modoTafNaval],
+    [tipoProva, nipsParticipantes, modoTafNaval, anoBaseTaf],
   );
 
   /**
@@ -1310,7 +1320,7 @@ export default function AplicarTAFScreen() {
       const tempoMs = temposMilitaresMs[i] ?? 0;
       let notaTexto: string | undefined;
       if (fb?.tipo === 'ok' && temposMilitaresMs[i] != null) {
-        notaTexto = calcularNotaLinhaTempo(prova, tempoMs, fb, modoTafNaval, ANO_BASE_TAF_DEFAULT);
+        notaTexto = calcularNotaLinhaTempo(prova, tempoMs, fb, modoTafNaval, anoBaseTaf);
         if (notaTexto === '—') notaTexto = undefined;
       }
       const tempoMod =
@@ -1358,6 +1368,7 @@ export default function AplicarTAFScreen() {
           : aplicarResultadoNoCadastro(busca.cadastro, prova, {
               tempoMs: r.tempoMs,
               modoTafNaval,
+              anoBaseTaf,
             });
         if (!modoTafNaval && (prova === 'corrida' || prova === 'caminhada')) {
           const nip = (r.nip ?? '').trim();
@@ -1436,6 +1447,7 @@ export default function AplicarTAFScreen() {
     tipoProva,
     iniciarFinalizacaoComAssinaturaAplicador,
     modoTafNaval,
+    anoBaseTaf,
     abrirFluxoRubricaCandidatos,
     persistirLancamentoAplicacao,
     limparBufferAplicacao,
@@ -3019,7 +3031,7 @@ export default function AplicarTAFScreen() {
           : undefined,
       tipoProva,
       normaTaf: modoTafNaval ? 'cfn' : 'armada',
-      anoBaseTaf: editando?.anoBaseTaf ?? ANO_BASE_TAF_DEFAULT,
+      anoBaseTaf: resolveAnoBaseTaf(editando?.anoBaseTaf ?? anoBaseTaf),
       participantes,
     };
     try {
@@ -3087,6 +3099,7 @@ export default function AplicarTAFScreen() {
         tipoProvaRef.current = tipo;
         setTipoProva(tipo);
         setModoTafNaval(normaCfn);
+        setAnoBaseTaf(resolveAnoBaseTaf(pre.anoBaseTaf));
         setModoPreCadastro(false);
         setMostrarListaPreCadastro(false);
         setMostrarFatoresRisco(false);
@@ -3173,6 +3186,7 @@ export default function AplicarTAFScreen() {
         tipoProvaRef.current = pre.tipoProva;
         setTipoProva(pre.tipoProva);
         setModoTafNaval((pre.normaTaf ?? 'armada') === 'cfn');
+        setAnoBaseTaf(resolveAnoBaseTaf(pre.anoBaseTaf));
         setModoPreCadastro(true);
         setMostrarListaPreCadastro(false);
         setMostrarFatoresRisco(false);
@@ -3775,14 +3789,30 @@ export default function AplicarTAFScreen() {
                   modoPreCadastro
                     ? modoTafNaval
                       ? `Provas CFN — até ${MAX_PRE_CADASTRO_PARTICIPANTES} participantes por atividade.`
-                      : `Armada: corrida, natação e permanência (até ${MAX_PRE_CADASTRO_PARTICIPANTES}). Caminhada: até ${MAX_PARTICIPANTES}.`
+                      : `Armada: corrida, natação e permanência (até ${MAX_PRE_CADASTRO_PARTICIPANTES}). Caminhada: até ${MAX_PARTICIPANTES}.${
+                          pranchaArmadaDisponivel(anoBaseTaf) ? ' Prancha isométrica liberada neste ano-base.' : ''
+                        }`
                     : modoTafNaval
                       ? 'Corrida 3200 m, natação 100 m, flexões, abdominais e permanência — CGCFN-108 § 5.5.2'
-                      : 'Toque na modalidade para identificar os participantes e iniciar'
+                      : pranchaArmadaDisponivel(anoBaseTaf)
+                        ? 'Inclui prancha isométrica (Anexo P) neste ano-base — toque na modalidade para iniciar'
+                        : 'Toque na modalidade para identificar os participantes e iniciar'
+                }
+              />
+              <AnoBaseTafSeletor
+                value={anoBaseTaf}
+                onChange={setAnoBaseTaf}
+                hint={
+                  !modoTafNaval && pranchaArmadaDisponivel(anoBaseTaf)
+                    ? 'A partir de 2027 a prancha isométrica entra no TAF Armada.'
+                    : !modoTafNaval
+                      ? 'Em 2026 a prancha isométrica Armada ainda não é exigida.'
+                      : undefined
                 }
               />
               <AplicarTafProvaSelector
                 variant={modoTafNaval ? 'naval' : 'padrao'}
+                incluirPranchaArmada={!modoTafNaval && pranchaArmadaDisponivel(anoBaseTaf)}
                 onSelect={handleProvaSelect}
               />
             </View>

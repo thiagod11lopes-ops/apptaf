@@ -1,6 +1,10 @@
 import type { CadastroItemPersist } from '../services/cadastrosIndexedDb';
 import { idadeFromDataNascimento } from '../utils/idadeFromDataNascimento';
 import { textoNotaAbdominalPrancha, notaAbdominalPranchaParaPersistencia } from '../taf/abdominalPranchaNota';
+import {
+  textoNotaAbdominalPranchaArmada,
+} from '../taf/abdominalPranchaArmadaNota';
+import { usaTabelaPranchaArmada } from '../taf/armadaPeriodoAno';
 import { textoNotaCorrida3200, notaCorrida3200ParaPersistencia } from '../taf/corrida3200Nota';
 import {
   textoNotaPorRepeticoes,
@@ -46,6 +50,9 @@ export function calcularNotaLinhaTempo(
     return textoNotaCaminhada(tempoMs, idade, fb.sexo);
   }
   if (prova === 'abdominal_prancha') {
+    if (usaTabelaPranchaArmada(modoTafNaval, anoBase)) {
+      return textoNotaAbdominalPranchaArmada(tempoMs, idade, fb.sexo, anoBase);
+    }
     return textoNotaAbdominalPrancha(tempoMs, idade, fb.sexo);
   }
   return '—';
@@ -117,9 +124,13 @@ export function aplicarResultadoNoCadastro(
 
   if (prova === 'abdominal_prancha') {
     const tempoStr = formatMsByModality('natacao', tempoMs);
-    const nota = notaAbdominalPranchaParaPersistencia(textoNotaAbdominalPrancha(tempoMs, idade, sexo));
+    const notaTexto = usaTabelaPranchaArmada(modoTafNaval, anoBase)
+      ? textoNotaAbdominalPranchaArmada(tempoMs, idade, sexo, anoBase)
+      : textoNotaAbdominalPrancha(tempoMs, idade, sexo);
+    const nota = notaAbdominalPranchaParaPersistencia(notaTexto);
     return {
       ...comAnoBase,
+      ...(modoTafNaval ? { normaTaf: 'cfn' as const } : { normaTaf: 'armada' as const }),
       tempoAbdominalPrancha: tempoStr,
       dataTafAbdominalPrancha: hoje,
       notaAbdominalPrancha: nota,

@@ -4,7 +4,8 @@
  * Migração CGCFN-108 2ª Revisão (2026):
  * - Etapa 0: persiste `anoBaseTaf` (default 2026).
  * - Etapa 1: índices CFN §5.5.2 alinhados à Rev. 2.
- * - Etapa 2: motor Armada por ano (Anexo P) — corrida 2400 / natação 50 / prancha tabelas.
+ * - Etapa 2: motor Armada por ano (Anexo P).
+ * - Etapa 3: prancha isométrica Armada (≥2027) + seletor de ano-base na UI.
  */
 
 /** Ano-base vigente no app até as etapas 1–5 concluírem a convergência Rev. 2. */

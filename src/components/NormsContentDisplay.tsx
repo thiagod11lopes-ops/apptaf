@@ -267,11 +267,9 @@ export function NormsContentDisplay({ normContent }: Props) {
 
         <Text style={[ts.caption, { color: theme.textMuted, marginTop: 8, lineHeight: 18 }]}>
 
-          {rotuloAnoBaseVigenteNoApp()}. CFN Rev. 2 e motor Armada por ano (Anexo P)
+          {rotuloAnoBaseVigenteNoApp()}. Use o seletor de ano-base no Aplicar TAF.
 
-          já no código. Pendente: seletor de ano na UI, natação 450 m e prancha Armada
-
-          na aplicação.
+          Prancha isométrica Armada liberada a partir de 2027. Pendente: natação 450 m.
 
         </Text>
 

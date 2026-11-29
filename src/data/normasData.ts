@@ -1,13 +1,13 @@
 /**
  * Conteúdo de consulta da tela Normas.
  *
- * Etapa 2: motor Armada por ano-base (Anexo P) no código; tabelas exibidas aqui
- * continuam baseline 2026 (ano vigente no app). Natação 450 m / UI prancha Armada → 3+.
+ * Etapa 3: prancha Armada (≥2027) liberada no Aplicar TAF com seletor de ano-base.
+ * Tabelas abaixo = consulta baseline 2026. Natação 450 m → etapa 4.
  * Não alterar índices aqui sem atualizar `src/taf/*Nota.ts` na mesma entrega.
  */
 export const CGCFN_108_NORM_CONTENT = `
 5.5. PONTUAÇÃO DOS ÍNDICES DE AVALIAÇÃO FÍSICA
-Obs: CGCFN-108 2ª Revisão (2026). Motor Armada aceita ano-base (Anexo P). Tabelas abaixo = ano-base 2026. Natação 450 m e prancha Armada na UI: etapas 3–4.
+Obs: CGCFN-108 2ª Revisão (2026). Selecione o ano-base no Aplicar TAF. Prancha isométrica Armada a partir de 2027. Tabelas abaixo = baseline 2026. Natação 450 m: etapa 4.
 5.5.1. Militares, exceto Fuzileiros Navais
 a) Natação (50 m):
 I) Masculino

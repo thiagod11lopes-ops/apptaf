@@ -4,6 +4,8 @@ import {
   periodoCorrida2400M,
   periodoNatacao50,
   periodoPranchaArmada,
+  pranchaArmadaDisponivel,
+  usaTabelaPranchaArmada,
 } from '../../src/taf/armadaPeriodoAno';
 import { notaCorrida2400, tempoMaximoNota50Corrida2400 } from '../../src/taf/corrida2400Nota';
 import { notaNatacao, tempoMaximoNota50Natacao } from '../../src/taf/natacaoNota';
@@ -11,6 +13,7 @@ import {
   notaAbdominalPranchaArmada,
   tempoMinimoNota50PranchaArmada,
 } from '../../src/taf/abdominalPranchaArmadaNota';
+import { calcularNotaLinhaTempo } from '../../src/screens/aplicarTafNotaHelpers';
 
 function mmssToMs(mmss: string): number {
   const [mm, ss] = mmss.split(':').map((x) => parseInt(x, 10));
@@ -71,8 +74,13 @@ describe('natação 50 por anoBase', () => {
   });
 });
 
-describe('prancha Armada (tabelas prontas, sem UI)', () => {
-  it('2026 não aplicável; 2027 calcula', () => {
+describe('prancha Armada (Etapa 3)', () => {
+  it('2026 não aplicável; 2027 calcula Anexo P', () => {
+    expect(pranchaArmadaDisponivel(2026)).toBe(false);
+    expect(pranchaArmadaDisponivel(2027)).toBe(true);
+    expect(usaTabelaPranchaArmada(false, 2027)).toBe(true);
+    expect(usaTabelaPranchaArmada(true, 2027)).toBe(false);
+
     expect(notaAbdominalPranchaArmada(mmssToMs('01:05'), 22, 'M', 2026)).toEqual({
       kind: 'nao_aplicavel',
     });
@@ -81,5 +89,19 @@ describe('prancha Armada (tabelas prontas, sem UI)', () => {
       valor: 50,
     });
     expect(tempoMinimoNota50PranchaArmada(22, 'M', 2027)).toBe('01:05');
+  });
+
+  it('calcularNotaLinhaTempo usa Anexo P no Armada 2027 e CFN no naval', () => {
+    const fb = { dataNascimento: '01/01/2000', sexo: 'M' as const };
+    // Anexo P 2027 M 18-25 nota 50 = 01:05; CFN alternativa 18-25 nota 50 = 2:15
+    expect(calcularNotaLinhaTempo('abdominal_prancha', mmssToMs('01:05'), fb, false, 2027)).toBe(
+      '50',
+    );
+    expect(calcularNotaLinhaTempo('abdominal_prancha', mmssToMs('01:05'), fb, true, 2027)).toBe(
+      'REPROVADO',
+    );
+    expect(calcularNotaLinhaTempo('abdominal_prancha', mmssToMs('02:15'), fb, true, 2026)).toBe(
+      '50',
+    );
   });
 });

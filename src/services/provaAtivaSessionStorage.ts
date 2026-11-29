@@ -48,6 +48,8 @@ export type ProvaAtivaSessionV1 = {
   savedAt: number;
   tipoProva: TipoProvaTAF;
   modoTafNaval: boolean;
+  /** Ano-base TAF-a (default 2026 se omitido). */
+  anoBaseTaf?: number;
   corridaEtapa: 'tabela_corrida' | 'tabela_permanencia' | 'tabela_repeticoes' | 'nips';
   nipsParticipantes: string[];
   /** IDs dos militares (pré-cadastro), alinhados a `nipsParticipantes`. */

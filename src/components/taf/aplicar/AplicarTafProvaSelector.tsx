@@ -92,6 +92,13 @@ const ABDOMINAL_PRANCHA: ProvaConfig = {
   colors: ['#3d4a28', '#6b5842'],
 };
 
+const PRANCHA_ISOMETRICA_ARMADA: ProvaConfig = {
+  id: 'abdominal_prancha',
+  label: 'Prancha isométrica',
+  icon: Shield,
+  colors: ['#0f766e', '#14b8a6'],
+};
+
 const PROVA_ROWS_PADRAO: ProvaConfig[][] = [
   [CORRIDA, NATACAO],
   [PERMANENCIA, CAMINHADA],
@@ -106,6 +113,8 @@ const PROVA_ROWS_NAVAL: ProvaConfig[][] = [
 
 type Props = {
   variant?: 'padrao' | 'naval';
+  /** Armada ≥2027: inclui prancha isométrica (Anexo P). */
+  incluirPranchaArmada?: boolean;
   onSelect: (id: TipoProvaTAF) => void;
 };
 
@@ -174,12 +183,21 @@ function ProvaTile({
   );
 }
 
-export function AplicarTafProvaSelector({ variant = 'padrao', onSelect }: Props) {
+export function AplicarTafProvaSelector({
+  variant = 'padrao',
+  incluirPranchaArmada = false,
+  onSelect,
+}: Props) {
   const { theme } = useTheme();
   const ui = getUiColors(theme);
   const glass = getAplicarTafGlass(theme);
   const { isNativeMobile } = useAplicarTafLayout();
-  const rows = variant === 'naval' ? PROVA_ROWS_NAVAL : PROVA_ROWS_PADRAO;
+  const rows =
+    variant === 'naval'
+      ? PROVA_ROWS_NAVAL
+      : incluirPranchaArmada
+        ? [...PROVA_ROWS_PADRAO, [PRANCHA_ISOMETRICA_ARMADA]]
+        : PROVA_ROWS_PADRAO;
 
   return (
     <View style={styles.grid}>
@@ -187,7 +205,7 @@ export function AplicarTafProvaSelector({ variant = 'padrao', onSelect }: Props)
         <View key={`prova-row-${rowIndex}`} style={styles.row}>
           {row.map((prova) => (
             <ProvaTile
-              key={prova.id}
+              key={`${prova.id}-${prova.label}`}
               prova={prova}
               onSelect={onSelect}
               isNativeMobile={isNativeMobile}

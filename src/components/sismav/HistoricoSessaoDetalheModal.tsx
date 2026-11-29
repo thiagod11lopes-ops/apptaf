@@ -627,6 +627,7 @@ export function HistoricoSessaoDetalheModal({
                 repeticoes: reps,
                 modoTafNaval,
                 dataAplicacaoBr: sessao.dataAplicacao,
+                anoBaseTaf: sessao.anoBaseTaf,
               });
             }
           } else if (r.tempoMs > 0) {
@@ -634,6 +635,7 @@ export function HistoricoSessaoDetalheModal({
               tempoMs: r.tempoMs,
               modoTafNaval,
               dataAplicacaoBr: sessao.dataAplicacao,
+              anoBaseTaf: sessao.anoBaseTaf,
             });
           }
           await addCadastro(cad);

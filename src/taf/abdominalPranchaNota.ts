@@ -6,6 +6,8 @@
 import { tempoStringParaSegundos } from '../utils/calcularIdade';
 import { msParaSegundosProvaInteiros } from '../utils/formatRaceTime';
 import { idadeFromDataNascimento } from '../utils/idadeFromDataNascimento';
+import { textoNotaAbdominalPranchaArmada } from './abdominalPranchaArmadaNota';
+import { usaTabelaPranchaArmada } from './armadaPeriodoAno';
 import { parseTafPerformanceInput } from './tafTimeFormat';
 import { faixaEtariaFn, type FaixaEtariaFn } from './fnFaixaEtaria';
 
@@ -110,6 +112,8 @@ export function textoNotaAbdominalPranchaFromCadastro(input: {
   tempoAbdominalPrancha?: string | null;
   dataNascimento?: string | null;
   sexo?: 'M' | 'F';
+  normaTaf?: string | null;
+  anoBaseTaf?: number | null;
   refDate?: Date;
 }): string {
   const tempo = (input.tempoAbdominalPrancha ?? '').trim();
@@ -117,5 +121,9 @@ export function textoNotaAbdominalPranchaFromCadastro(input: {
   const tempoMs = parseTafPerformanceInput('natacao', tempo);
   if (tempoMs == null) return '—';
   const idade = idadeFromDataNascimento((input.dataNascimento ?? '').trim(), input.refDate);
+  const modoNaval = input.normaTaf === 'cfn';
+  if (usaTabelaPranchaArmada(modoNaval, input.anoBaseTaf)) {
+    return textoNotaAbdominalPranchaArmada(tempoMs, idade, input.sexo, input.anoBaseTaf);
+  }
   return textoNotaAbdominalPrancha(tempoMs, idade, input.sexo);
 }

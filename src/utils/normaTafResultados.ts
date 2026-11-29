@@ -15,6 +15,7 @@ export type NormaTafVista = NormaTafPreCadastro;
 
 export function inferNormaSessao(sessao: SessaoAplicacaoTaf): NormaTafVista {
   if (sessao.normaTaf === 'cfn' || sessao.normaTaf === 'armada') return sessao.normaTaf;
+  // Legado: prancha e força só existiam no CFN antes da Rev. 2 / Etapa 3.
   if (isProvaNavalExclusiva(sessao.tipoProva)) return 'cfn';
   if (sessao.tipoProva === 'caminhada') return 'armada';
   return 'armada';

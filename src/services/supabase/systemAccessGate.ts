@@ -11,9 +11,13 @@ import {
 import { isCloudOwnerUid } from '../../utils/cloudOwnerUid';
 import { resolveMemberAccess, type MemberAccess } from './authorizedEmailsCloud';
 import { ownerHasExistingCloudData } from './ownerCloudPresence';
+import { hasPendingCreateOwnBank } from '../../offline-first/auth/databaseTerms';
 
 export const SYSTEM_ACCESS_BLOCKED_MESSAGE =
   'Sistema Bloqueado. Email não cadastrado pelo administrador';
+
+export const EMAIL_ALREADY_MEMBER_OF_OTHER_BANK_MESSAGE =
+  'Este e-mail já está autorizado no banco de outro responsável. Use Entrar ou peça a remoção ao chefe antes de criar um banco próprio.';
 
 /** Aviso no fluxo Entrar: e-mail ainda não cadastrado / não autorizado. */
 export const SYSTEM_EMAIL_UNREGISTERED_MESSAGE =
@@ -107,21 +111,36 @@ export async function probeEmailSystemAccess(email: string): Promise<EmailAccess
   return 'incomplete';
 }
 
+export type AssertSystemAccessOptions = {
+  /** Fluxo "Cadastrar novo banco": permite conta dona nova (não membro). */
+  allowCreateOwnBank?: boolean;
+};
+
 /**
  * Após autenticar no Auth: autoriza chefe canônico, membro autorizado
  * ou conta que já possui banco na nuvem.
+ * Com `allowCreateOwnBank` (ou pendência local de cadastro de banco), cria dono próprio.
  * Caso contrário lança SystemAccessBlockedError.
  */
 export async function assertSystemAccessAllowed(
   loginUid: string,
   email: string | null | undefined,
+  options?: AssertSystemAccessOptions,
 ): Promise<MemberAccess> {
   const access = await resolveMemberAccess(loginUid, email);
   const isMember =
     access.isAuthorizedMember &&
     isCloudOwnerUid(access.dataOwnerUid) &&
     access.dataOwnerUid !== loginUid;
-  if (isMember) return access;
+  const allowCreateOwnBank =
+    options?.allowCreateOwnBank === true || (await hasPendingCreateOwnBank(email));
+
+  if (isMember) {
+    if (allowCreateOwnBank) {
+      throw new Error(EMAIL_ALREADY_MEMBER_OF_OTHER_BANK_MESSAGE);
+    }
+    return access;
+  }
 
   if (await isCurrentUserCanonicalBoss()) {
     return ownBankAccess(loginUid);
@@ -135,6 +154,10 @@ export async function assertSystemAccessAllowed(
 
   // Já criou/possui banco na nuvem → não bloqueia (mesmo se config canônica divergir).
   if (isCloudOwnerUid(loginUid) && (await ownerHasExistingCloudData(loginUid))) {
+    return ownBankAccess(loginUid);
+  }
+
+  if (allowCreateOwnBank && isCloudOwnerUid(loginUid)) {
     return ownBankAccess(loginUid);
   }
 

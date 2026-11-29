@@ -13,6 +13,7 @@ import {
 } from '../../utils/normalizeAuthEmail';
 import {
   clearDatabaseTermsPreAccepted,
+  markPendingCreateOwnBank,
   setDatabaseTermsPreAcceptedForEmail,
 } from '../../offline-first/auth/databaseTerms';
 import {
@@ -67,7 +68,7 @@ export function EmailPasswordAuthForm({
 }: Props) {
   const { theme } = useTheme();
   const ts = theme.textStyles;
-  const { signInWithEmail, requestPasswordReset, updatePassword } = useAuth();
+  const { signInWithEmail, signUpWithEmail, requestPasswordReset, updatePassword } = useAuth();
 
   const [mode, setMode] = useState<Mode>(forceRecovery ? 'recovery' : 'login');
   const [email, setEmail] = useState('');
@@ -127,19 +128,20 @@ export function EmailPasswordAuthForm({
 
   const switchMode = useCallback(
     (next: Mode) => {
-      // Cadastro público desativado: só login, recuperação e nova senha pelo link.
-      const safeNext: Mode = next === 'register' ? 'login' : next;
-      setMode(safeNext);
+      setMode(next);
       setInfo(null);
       setPassword('');
       setPassword2('');
       setBossCryptoPassword('');
       setNeedBossCryptoPassword(false);
-      if (safeNext === 'login') {
+      if (next === 'login') {
         setTermsModalVisible(false);
         if (!termsAccepted) {
           clearDatabaseTermsPreAccepted();
         }
+      } else if (next === 'register') {
+        resetTermsState();
+        setTermsModalVisible(true);
       } else {
         resetTermsState();
       }
@@ -207,17 +209,26 @@ export function EmailPasswordAuthForm({
     }
 
     if (mode === 'register' && !termsAccepted) {
-      // Termos de "novo banco" só após o Auth saber se é chefe ou membro autorizado.
-      // Membro autorizado não cria banco — não bloqueia o cadastro aqui.
+      setTermsModalVisible(true);
+      onError?.('Aceite os termos para criar um novo banco de dados.');
+      return;
     }
 
     setLoading(true);
     try {
-      if (mode === 'login' || mode === 'register') {
+      if (mode === 'login') {
         const accessProbe = await probeEmailSystemAccess(email);
         if (accessProbe === 'blocked') {
           setAccessModalVariant('unregistered');
           setAccessBlockedVisible(true);
+          return;
+        }
+      }
+
+      if (mode === 'register') {
+        const accessProbe = await probeEmailSystemAccess(email);
+        if (accessProbe === 'blocked') {
+          onError?.(authEmailDomainErrorMessage());
           return;
         }
       }
@@ -260,10 +271,19 @@ export function EmailPasswordAuthForm({
         }
       }
       if (mode === 'register') {
-        onError?.(
-          'Criação de conta desativada. Use um e-mail já cadastrado e autorizado pelo chefe.',
-        );
-        setMode('login');
+        await markPendingCreateOwnBank(email);
+        setDatabaseTermsPreAcceptedForEmail(email);
+        const result = await signUpWithEmail(email, password);
+        if (result.needsEmailConfirmation) {
+          setInfo(
+            'Conta criada. Confirme o e-mail (se o Supabase pedir) e use Entrar — o banco próprio será concluído no primeiro acesso.',
+          );
+          setMode('login');
+          setPassword('');
+          setPassword2('');
+          return;
+        }
+        onSuccess?.();
         return;
       }
       if (mode === 'forgot') {
@@ -299,6 +319,7 @@ export function EmailPasswordAuthForm({
     requestPasswordReset,
     resetTermsState,
     signInWithEmail,
+    signUpWithEmail,
     termsAccepted,
     updatePassword,
   ]);
@@ -317,7 +338,7 @@ export function EmailPasswordAuthForm({
     mode === 'login'
       ? 'Entrar'
       : mode === 'register'
-        ? 'Cadastrar'
+        ? 'Cadastrar novo banco'
         : mode === 'forgot'
           ? 'Recuperar senha'
           : 'Nova senha';
@@ -454,8 +475,8 @@ export function EmailPasswordAuthForm({
 
       {mode === 'register' ? (
         <Text style={[ts.caption, { color: theme.textMuted, lineHeight: 18, marginTop: 4 }]}>
-          E-mail autorizado pelo chefe: crie a conta uma vez, confirme o e-mail se pedir, depois use
-          Entrar. Se aparecer limite do Supabase, aguarde ou desative &quot;Confirm email&quot; no painel Auth.
+          Use um e-mail @marinha.mil.br que ainda não seja membro de outro banco. Você será o dono
+          (chefe) deste banco — o código BNC é gerado automaticamente.
         </Text>
       ) : null}
 
@@ -465,6 +486,11 @@ export function EmailPasswordAuthForm({
 
       {mode === 'login' ? (
         <View style={styles.links}>
+          <Pressable onPress={() => switchMode('register')} accessibilityRole="button">
+            <Text style={[ts.caption, { color: theme.primary, fontWeight: '700' }]}>
+              Cadastrar novo banco
+            </Text>
+          </Pressable>
           <Pressable onPress={() => switchMode('forgot')} accessibilityRole="button">
             <Text style={[ts.caption, { color: theme.primary, fontWeight: '700' }]}>
               Esqueci a senha
@@ -473,7 +499,7 @@ export function EmailPasswordAuthForm({
         </View>
       ) : null}
 
-      {mode === 'forgot' ? (
+      {mode === 'forgot' || mode === 'register' ? (
         <Pressable
           onPress={() => switchMode('login')}
           accessibilityRole="button"
@@ -545,7 +571,9 @@ const styles = StyleSheet.create({
   },
   links: {
     flexDirection: 'row',
-    justifyContent: 'flex-start',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
     marginTop: 8,
     paddingHorizontal: 2,
   },

@@ -47,6 +47,7 @@ import {
   hasAcceptedNewDatabaseTerms,
   markAcceptedNewDatabaseTerms,
   consumeDatabaseTermsPreAccepted,
+  clearPendingCreateOwnBank,
 } from '../offline-first/auth/databaseTerms';
 import { rememberKnownAuthEmailOnDevice } from '../offline-first/auth/knownAuthEmails';
 import { ownerHasExistingCloudData } from '../services/supabase/ownerCloudPresence';
@@ -367,6 +368,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setAuthUidState(mapped.uid, session.dataOwnerUid, true);
           persistAuthProfile(mapped);
           void rememberKnownAuthEmailOnDevice(mapped.email);
+          if (!session.isAuthorizedMember) {
+            void clearPendingCreateOwnBank();
+          }
           clearPendingSyncResume();
           setAuthReady(true);
 
@@ -639,7 +643,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setRecoveryPending(false);
           let access;
           try {
-            access = await assertSystemAccessAllowed(result.user.uid, result.user.email);
+            access = await assertSystemAccessAllowed(result.user.uid, result.user.email, {
+              allowCreateOwnBank: true,
+            });
           } catch (error) {
             if (isSystemAccessBlockedError(error)) {
               await rejectBlockedAccess('denied');
@@ -669,6 +675,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!ok) {
             throw new Error('É necessário aceitar os termos para criar um novo banco de dados.');
           }
+          await clearPendingCreateOwnBank();
           await waitForAuthenticatedUid(20_000);
           // Sync pós-cadastro só ao ligar a chave da nuvem.
         }

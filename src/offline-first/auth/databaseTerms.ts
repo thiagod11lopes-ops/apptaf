@@ -7,9 +7,30 @@ export function databaseTermsMetaKey(uid: string): string {
 }
 
 const PENDING_EMAIL_KEY = 'terms:newDatabasePendingEmail';
+/** E-mail que iniciou "Cadastrar novo banco" e ainda precisa concluir o dono. */
+const PENDING_CREATE_OWN_BANK_KEY = 'auth:pendingCreateOwnBankEmail';
 
 /** Aceite pré-auth na tela de cadastro (ainda sem UID). */
 let preAcceptedEmail: string | null = null;
+
+export async function markPendingCreateOwnBank(email: string): Promise<void> {
+  const normalized = normalizeAuthEmail(email);
+  if (!normalized) return;
+  await writeAppMeta(PENDING_CREATE_OWN_BANK_KEY, normalized);
+}
+
+export async function clearPendingCreateOwnBank(): Promise<void> {
+  await removeAppMeta(PENDING_CREATE_OWN_BANK_KEY);
+}
+
+export async function hasPendingCreateOwnBank(
+  email: string | null | undefined,
+): Promise<boolean> {
+  const emailKey = email?.trim() ? normalizeAuthEmail(email) : '';
+  if (!emailKey) return false;
+  const pending = await readAppMeta(PENDING_CREATE_OWN_BANK_KEY);
+  return pending === emailKey;
+}
 
 export async function hasAcceptedNewDatabaseTerms(uid: string): Promise<boolean> {
   if (!uid.trim()) return false;

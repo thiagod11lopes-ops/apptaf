@@ -30,7 +30,8 @@ describe('anoBaseTaf', () => {
     expect(resolveAnoBaseTaf(Number.NaN)).toBe(2026);
   });
 
-  it('Rev. 2 usa ano civil automático', () => {
+  it('Rev. 2 usa ano civil automático com piso 2027 (prancha)', () => {
+    expect(resolveAnoBaseFromNorma('rev2', new Date(2026, 5, 1))).toBe(2027);
     expect(resolveAnoBaseFromNorma('rev2', new Date(2027, 5, 1))).toBe(2027);
     expect(resolveAnoBaseFromNorma('rev2', new Date(2028, 0, 15))).toBe(2028);
     expect(anoCivilAplicacao(new Date(2030, 11, 31))).toBe(2030);

@@ -28,6 +28,8 @@ import {
   rotuloNormaCgcfn108,
 } from '../taf/anoBaseTaf';
 
+import { NormasConsultaExtraPanel } from './NormasConsultaExtraPanel';
+
 import {
 
   parseNormasCgcfn108,
@@ -271,6 +273,8 @@ export function NormsContentDisplay({ normContent }: Props) {
 
           Fluxos admin (Anexos D/E/F, assentamentos) no Resultado Geral. CFN/Armada por ano-base no Aplicar TAF.
 
+          Capítulos TFM / Aspecto / auditoria / TAF-i / TAF-Esp: abas abaixo.
+
         </Text>
 
       </View>
@@ -284,6 +288,8 @@ export function NormsContentDisplay({ normContent }: Props) {
         showsVerticalScrollIndicator={false}
 
       >
+
+        <NormasConsultaExtraPanel />
 
         {parsed.tables.map((table) => (
 
